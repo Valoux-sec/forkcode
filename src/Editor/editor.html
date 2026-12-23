@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>ForkCode Editor</title>
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body>
+  <div id="root"></div>
+
+  <div id="find">
+    <div class="row">
+      <button class="tog" id="fToggle" title="Değiştir (Ctrl+H)"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="box">
+        <input id="fq" placeholder="Bul" spellcheck="false" autocomplete="off">
+        <button id="fCase" title="Büyük/küçük harf (Alt+C)">Aa</button>
+        <button id="fWord" title="Tam kelime (Alt+W)"><svg viewBox="0 0 24 24"><path d="M4 7v10M20 7v10M8 15l2-6 2 6M8.7 13h2.6M14 9v6h2a1.5 1.5 0 0 0 0-3h-2"/></svg></button>
+        <button id="fRe" title="Regex (Alt+R)">.*</button>
+      </div>
+      <span class="count" id="fCount"></span>
+      <button id="fPrev" title="Önceki (Shift+Enter)"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button id="fNext" title="Sonraki (Enter)"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button id="fClose" title="Kapat (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="row rep">
+      <span class="tog"></span>
+      <div class="box"><input id="fr" placeholder="Değiştir" spellcheck="false" autocomplete="off"></div>
+      <button class="txt" id="fRep" title="Değiştir (Ctrl+Shift+1)">Değiştir</button>
+      <button class="txt" id="fRepAll" title="Tümünü değiştir (Ctrl+Alt+Enter)">Tümü</button>
+    </div>
+  </div>
+
+  <script src="lang.js"></script>
+  <script src="editor.js"></script>
+</body>
+</html>
