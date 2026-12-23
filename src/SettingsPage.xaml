@@ -258,7 +258,7 @@
                         <CheckBox IsChecked="{Binding CaretBlink}"/>
                     </c:SettingRow>
                     <TextBlock Style="{StaticResource H2}" Text="{c:T 'DAVRANIŞ'}"/>
-                    <c:SettingRow Title="{c:T 'Parantez ve tırnakları otomatik kapat'}" Description="{c:T '( [ { &quot; \' yazınca kapanışını da ekle; seçili metni sarar.'}">
+                    <c:SettingRow Title="{c:T 'Parantez ve tırnakları otomatik kapat'}" Description="{c:T '( [ \{ &quot; \' yazınca kapanışını da ekle; seçili metni sarar.'}">
                         <CheckBox IsChecked="{Binding AutoCloseBrackets}"/>
                     </c:SettingRow>
                     <c:SettingRow Title="{c:T 'Yumuşak kaydırma'}" Description="{c:T 'Fare tekerleğiyle kaydırma animasyonlu olsun.'}">

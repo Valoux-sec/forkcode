@@ -131,10 +131,10 @@ public partial class MainWindow : Window, IAgentHost
             if (args.Contains("--providers")) OpenSettings(L.T("Sağlayıcılar"));
             if (args.Contains("--appearance")) OpenSettings(L.T("Görünüm"));
             if (args.Contains("--agentpage")) OpenSettings("Agent");
-            if (args.Contains("--models")) Dispatcher.BeginInvoke(() => RouteButton_Click(RouteButton, new RoutedEventArgs()), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-            if (args.Contains("--modes")) Dispatcher.BeginInvoke(() => ModeButton_Click(ModeButton, new RoutedEventArgs()), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            if (args.Contains("--models")) _ = Dispatcher.BeginInvoke(() => RouteButton_Click(RouteButton, new RoutedEventArgs()), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            if (args.Contains("--modes")) _ = Dispatcher.BeginInvoke(() => ModeButton_Click(ModeButton, new RoutedEventArgs()), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             if (args.Contains("--quickopen")) ShowQuickOpen();
-            if (args.Contains("--logos")) Dispatcher.BeginInvoke(ShowLogoSheet, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            if (args.Contains("--logos")) _ = Dispatcher.BeginInvoke(ShowLogoSheet, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             if (args.Contains("--search")) { SearchTab.IsChecked = true; SearchBox.Text = "Anim.FadeIn"; }
         };
     }
