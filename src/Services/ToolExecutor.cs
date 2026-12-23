@@ -129,8 +129,33 @@ public sealed class ToolExecutor(string root)
         var rootWithSep = Root.EndsWith(Path.DirectorySeparatorChar) ? Root : Root + Path.DirectorySeparatorChar;
         if (!full.Equals(Root, StringComparison.OrdinalIgnoreCase) && !full.StartsWith(rootWithSep, StringComparison.OrdinalIgnoreCase))
             throw new ToolException($"Path is outside the workspace: {rel}");
+        // Klasörün içindeki bir bağlantı (junction / symlink) dışarıyı gösteriyor olabilir
+        var realRoot = RealPath(Root).TrimEnd(Path.DirectorySeparatorChar);
+        var real = RealPath(full);
+        if (!real.Equals(realRoot, StringComparison.OrdinalIgnoreCase) && !real.StartsWith(realRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            throw new ToolException($"Path leads outside the workspace through a link: {rel}");
         return full;
     }
+
+    /// <summary>Yoldaki tüm bağlantıları izler; henüz olmayan son parçalar olduğu gibi kalır.</summary>
+    private static string RealPath(string full, int depth = 0)
+    {
+        if (depth > 20) throw new ToolException("Too many links in path.");
+        var root = Path.GetPathRoot(full)!;
+        var cur = root;
+        var parts = full[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < parts.Length; i++)
+        {
+            cur = Path.Combine(cur, parts[i]);
+            FileSystemInfo info = Directory.Exists(cur) ? new DirectoryInfo(cur) : new FileInfo(cur);
+            if (info.LinkTarget is null) continue;
+            var target = info.ResolveLinkTarget(false)?.FullName ?? throw new ToolException("Broken link in path.");
+            return RealPath(Path.GetFullPath(Path.Combine([target, .. parts[(i + 1)..]])), depth + 1);
+        }
+        return cur;
+    }
+
+    private static bool IsLink(string dir) => new DirectoryInfo(dir).LinkTarget != null;
 
     public string Rel(string full) => Path.GetRelativePath(Root, full).Replace('\\', '/');
 
@@ -155,7 +180,11 @@ public sealed class ToolExecutor(string root)
         GetStr(input, key) ?? throw new ToolException($"Missing required string parameter '{key}'.");
 
     private static string Truncate(string s) =>
-        s.Length <= MaxOutput ? s : s[..MaxOutput] + $"\n… [{s.Length - MaxOutput} karakter kesildi]";
+        s.Length <= MaxOutput ? s : s[..MaxOutput] + $"\n… [{s.Length - MaxOutput} characters cut]";
+
+    /// <summary>Komut çıktısı: hata çoğu zaman en sonda, o yüzden baş ve son kalır, orta kesilir.</summary>
+    public static string TruncateMiddle(string s, int head = 4_000, int tail = 12_000) =>
+        s.Length <= head + tail ? s : $"{s[..head]}\n… [{s.Length - head - tail} characters cut] …\n{s[^tail..]}";
 
     // ---------------- Uygulamalar ----------------
     public string ListDir(string rel, int depth)
@@ -171,7 +200,7 @@ public sealed class ToolExecutor(string root)
             foreach (var sub in Directory.GetDirectories(d).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
             {
                 var name = Path.GetFileName(sub);
-                if (Models.FileNode.IgnoredDirs.Contains(name)) continue;
+                if (Models.FileNode.IgnoredDirs.Contains(name) || IsLink(sub)) continue;
                 sb.AppendLine($"{indent}{name}/"); count++;
                 if (level < depth) Walk(sub, level + 1, indent + "  ");
             }
@@ -189,22 +218,14 @@ public sealed class ToolExecutor(string root)
         var path = Resolve(rel);
         if (!File.Exists(path)) throw new ToolException($"File not found: {rel}");
         if (new FileInfo(path).Length > 5_000_000) throw new ToolException("File is larger than 5 MB.");
-        var lines = File.ReadAllLines(path);
+        var lines = TextFile.Read(path).Text.Replace("\r\n", "\n").Split('\n');
+        if (lines.Length > 0 && lines[^1].Length == 0) lines = lines[..^1];
         int s = Math.Max(1, start ?? 1);
         int e = Math.Min(lines.Length, end ?? Math.Min(lines.Length, s + 1999));
         var sb = new StringBuilder();
         for (int i = s; i <= e; i++) sb.Append(i.ToString().PadLeft(5)).Append('\t').AppendLine(lines[i - 1]);
         if (e < lines.Length) sb.AppendLine($"… (file has {lines.Length} lines; use start_line/end_line to read more)");
         return lines.Length == 0 ? "(empty file)" : Truncate(sb.ToString());
-    }
-
-    public string WriteFile(string rel, string content)
-    {
-        var path = Resolve(rel);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        bool existed = File.Exists(path);
-        File.WriteAllText(path, content);
-        return $"{(existed ? "Overwrote" : "Created")} {Rel(path)} ({content.Split('\n').Length} lines).";
     }
 
     /// <summary>edit_file sonucunu diske yazmadan hesaplar (diff/onay için).</summary>
@@ -216,39 +237,12 @@ public sealed class ToolExecutor(string root)
             oldStr = oldStr.Replace("\n", "\r\n");
             newStr = newStr.Replace("\n", "\r\n");
         }
+        newStr = TextFile.MatchLineEndings(newStr, text);
         int first = text.IndexOf(oldStr, StringComparison.Ordinal);
         if (first < 0) throw new ToolException("old_string not found in file. Read the file again and copy the text exactly.");
         if (text.IndexOf(oldStr, first + 1, StringComparison.Ordinal) >= 0)
             throw new ToolException("old_string matches more than once. Include more surrounding context.");
         return text[..first] + newStr + text[(first + oldStr.Length)..];
-    }
-
-    public string EditFile(string rel, string oldStr, string newStr)
-    {
-        var path = Resolve(rel);
-        if (!File.Exists(path)) throw new ToolException($"File not found: {rel}");
-        var text = File.ReadAllText(path);
-        // CRLF / LF farkını tolere et
-        if (!text.Contains(oldStr) && text.Contains("\r\n") && !oldStr.Contains("\r\n"))
-        {
-            oldStr = oldStr.Replace("\n", "\r\n");
-            newStr = newStr.Replace("\n", "\r\n");
-        }
-        int first = text.IndexOf(oldStr, StringComparison.Ordinal);
-        if (first < 0) throw new ToolException("old_string not found in file. Read the file again and copy the text exactly.");
-        if (text.IndexOf(oldStr, first + Math.Max(1, oldStr.Length), StringComparison.Ordinal) >= 0)
-            throw new ToolException("old_string matches more than once. Include more surrounding context.");
-        File.WriteAllText(path, text[..first] + newStr + text[(first + oldStr.Length)..]);
-        int removed = oldStr.Split('\n').Length, added = newStr.Split('\n').Length;
-        return $"Edited {Rel(path)} (-{removed} +{added} lines).";
-    }
-
-    public string DeleteFile(string rel)
-    {
-        var path = Resolve(rel);
-        if (!File.Exists(path)) throw new ToolException($"File not found: {rel}");
-        File.Delete(path);
-        return $"Deleted {Rel(path)}.";
     }
 
     public string Search(string pattern, string? rel, string? glob)
@@ -265,7 +259,7 @@ public sealed class ToolExecutor(string root)
             if (hits >= 200) break;
             try
             {
-                if (new FileInfo(file).Length > 2_000_000) continue;
+                if (new FileInfo(file) is { Length: > 2_000_000 } or { LinkTarget: not null } || Approvals.IsSecret(file)) continue;
                 int n = 0;
                 foreach (var line in File.ReadLines(file))
                 {
@@ -281,7 +275,7 @@ public sealed class ToolExecutor(string root)
             catch { }
         }
         if (hits == 0) return "No matches.";
-        if (hits >= 200) sb.AppendLine("… (200 sonuçla sınırlandı)");
+        if (hits >= 200) sb.AppendLine("… (limited to 200 results)");
         return Truncate(sb.ToString());
     }
 
@@ -296,7 +290,7 @@ public sealed class ToolExecutor(string root)
             try { files = Directory.GetFiles(d, glob); dirs = Directory.GetDirectories(d); } catch { }
             foreach (var f in files) yield return f;
             foreach (var sub in dirs)
-                if (!Models.FileNode.IgnoredDirs.Contains(Path.GetFileName(sub))) stack.Push(sub);
+                if (!Models.FileNode.IgnoredDirs.Contains(Path.GetFileName(sub)) && !IsLink(sub)) stack.Push(sub);
         }
     }
 
@@ -353,10 +347,10 @@ public sealed class ToolExecutor(string root)
         {
             try { proc.Kill(entireProcessTree: true); } catch { }
             ct.ThrowIfCancellationRequested();
-            lock (output) return Truncate(output + $"\n[Timed out after {timeoutSec}s, process killed]");
+            lock (output) return TruncateMiddle(output + $"\n[Timed out after {timeoutSec}s, process killed]");
         }
         proc.WaitForExit(); // stream'lerin bitmesini bekle
         lock (output)
-            return Truncate($"{output}\n[exit code {proc.ExitCode}]");
+            return TruncateMiddle($"{output}\n[exit code {proc.ExitCode}]");
     }
 }

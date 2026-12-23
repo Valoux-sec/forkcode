@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -25,7 +25,7 @@ public static class ModelPicker
         var root = new StackPanel();
 
         // Arama kutusu
-        var search = new TextBox { Tag = "Model ara", FontSize = 12.5, Margin = new Thickness(4, 2, 4, 6), Padding = new Thickness(8, 6, 8, 6) };
+        var search = new TextBox { Tag = L.T("Model ara"), FontSize = 12.5, Margin = new Thickness(4, 2, 4, 6), Padding = new Thickness(8, 6, 8, 6) };
         root.Children.Add(search);
 
         var list = new StackPanel();
@@ -71,7 +71,7 @@ public static class ModelPicker
                 bool fav = s.IsFavorite(m.Ref);
                 star.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, fav ? "Warn" : "Subtle");
                 if (fav) star.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "Warn"); else star.Fill = Brushes.Transparent;
-                btn.ToolTip = fav ? "Favorilerden çıkar" : "Favorilere ekle";
+                btn.ToolTip = fav ? L.T("Favorilerden çıkar") : L.T("Favorilere ekle");
                 btn.Opacity = fav || grid.IsMouseOver ? 1 : 0;
             }
             Paint();
@@ -112,7 +112,7 @@ public static class ModelPicker
             favHost.Children.Clear();
             var favs = Favs();
             if (favs.Count == 0) return;
-            favHost.Children.Add(FloatMenu.Header("FAVORİLER"));
+            favHost.Children.Add(FloatMenu.Header(L.T("FAVORİLER")));
             foreach (var g in favs.GroupBy(m => m.Vendor).OrderBy(g => ModelCatalog.VendorName(g.Key)))
             {
                 var items = g.ToList();
@@ -125,7 +125,7 @@ public static class ModelPicker
                         return sp;
                     }, onToggle: Track(key)));
             }
-            favHost.Children.Add(FloatMenu.Header("TÜM MODELLER", new Thickness(8, 10, 8, 4)));
+            favHost.Children.Add(FloatMenu.Header(L.T("TÜM MODELLER"), new Thickness(8, 10, 8, 4)));
         }
 
         void BuildGrouped()
@@ -152,8 +152,8 @@ public static class ModelPicker
                     var body = new StackPanel { Margin = new Thickness(10, 0, 0, 4) };
                     if (models.Count == 0)
                     {
-                        var t = new TextBlock { Text = status ?? "Model yok. Ayarlardan bağlan.", FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 4, 10, 6) };
-                        t.SetResourceReference(TextBlock.ForegroundProperty, status?.StartsWith("Bağlanamadı") == true ? "DelFg" : "Muted");
+                        var t = new TextBlock { Text = status ?? L.T("Model yok. Ayarlardan bağlan."), FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 4, 10, 6) };
+                        t.SetResourceReference(TextBlock.ForegroundProperty, status?.StartsWith(L.T("Bağlanamadı")) == true ? "DelFg" : "Muted");
                         body.Children.Add(t);
                         return body;
                     }
@@ -180,7 +180,7 @@ public static class ModelPicker
             }
             if (list.Children.Count == 1 && favHost.Children.Count == 0)
             {
-                var t = new TextBlock { Text = "Hiç model yok.", FontSize = 12, Margin = new Thickness(10, 6, 10, 6) };
+                var t = new TextBlock { Text = L.T("Hiç model yok."), FontSize = 12, Margin = new Thickness(10, 6, 10, 6) };
                 t.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
                 list.Children.Add(t);
             }
@@ -198,7 +198,7 @@ public static class ModelPicker
             foreach (var m in hits) list.Children.Add(ModelRow(m, true));
             if (hits.Count == 0)
             {
-                var t = new TextBlock { Text = "Eşleşen model yok.", FontSize = 12, Margin = new Thickness(10, 6, 10, 6) };
+                var t = new TextBlock { Text = L.T("Eşleşen model yok."), FontSize = 12, Margin = new Thickness(10, 6, 10, 6) };
                 t.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
                 list.Children.Add(t);
             }
@@ -221,7 +221,7 @@ public static class ModelPicker
             root.Children.Add(FloatMenu.Divider());
             var plug = new IconView { Data = Icon("I.Plug"), Size = 15 };
             plug.SetResourceReference(IconView.ForegroundProperty, "Muted");
-            root.Children.Add(FloatMenu.Row(plug, "Sağlayıcıları yönet", "OpenRouter, OpenAI, Gemini, Ollama...", null, false, () => { popup!.IsOpen = false; manageProviders(); }));
+            root.Children.Add(FloatMenu.Row(plug, L.T("Sağlayıcıları yönet"), "OpenRouter, OpenAI, Gemini, Ollama...", null, false, () => { popup!.IsOpen = false; manageProviders(); }));
         }
 
         popup = FloatMenu.Show(target, root, placement, 360);

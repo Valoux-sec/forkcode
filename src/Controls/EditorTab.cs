@@ -19,7 +19,7 @@ public sealed class EditorTab
     private readonly Button _close;
     private readonly TextBlock _title;
     private bool _dirty;
-    private bool _bom;
+    private Encoding _encoding;
 
     public string Id { get; } = Guid.NewGuid().ToString("N");
     public string FilePath { get; private set; }
@@ -32,9 +32,8 @@ public sealed class EditorTab
     {
         FilePath = path;
         Host = host;
-        var bytes = File.ReadAllBytes(path);
-        _bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
-        Host.Open(Id, path, Decode(bytes));
+        (var text, _encoding) = TextFile.Read(path);
+        Host.Open(Id, path, text);
 
         var glyph = FileIcons.For(path);
         _title = new TextBlock { Text = System.IO.Path.GetFileName(path), VerticalAlignment = VerticalAlignment.Center, FontSize = 12.5 };
@@ -42,7 +41,7 @@ public sealed class EditorTab
         _dot.SetResourceReference(Shape.FillProperty, "Text");
         _close = new Button
         {
-            Width = 20, Height = 20, Padding = new Thickness(0), ToolTip = "Kapat (Ctrl+W)",
+            Width = 20, Height = 20, Padding = new Thickness(0), ToolTip = L.T("Kapat (Ctrl+W)"),
             Content = new IconView { Data = (Geometry)Application.Current.FindResource("I.X"), Size = 12 },
         };
         _close.SetResourceReference(FrameworkElement.StyleProperty, "Btn.Icon");
@@ -62,17 +61,6 @@ public sealed class EditorTab
         Tab.MouseEnter += (_, _) => UpdateSlot();
         Tab.MouseLeave += (_, _) => UpdateSlot();
         UpdateSlot();
-    }
-
-    private static string Decode(byte[] bytes)
-    {
-        // UTF-8 (BOM'lu/BOM'suz) varsay; geçersizse sistem ANSI kod sayfasına düş.
-        try { return new UTF8Encoding(false, true).GetString(bytes).TrimStart('﻿'); }
-        catch (DecoderFallbackException)
-        {
-            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-            return Encoding.GetEncoding(System.Globalization.CultureInfo.CurrentCulture.TextInfo.ANSICodePage).GetString(bytes);
-        }
     }
 
     private void UpdateSlot()
@@ -96,7 +84,7 @@ public sealed class EditorTab
     {
         var text = await Host.PrepareSaveAsync(Id);
         if (text is null) return;
-        await File.WriteAllTextAsync(FilePath, text, new UTF8Encoding(_bom));
+        await Task.Run(() => TextFile.Write(FilePath, text, _encoding));
         Host.MarkSaved(Id);
         IsDirty = false;
     }
@@ -105,9 +93,8 @@ public sealed class EditorTab
     public void ReloadFromDisk()
     {
         if (!File.Exists(FilePath)) return;
-        var bytes = File.ReadAllBytes(FilePath);
-        _bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
-        Host.SetText(Id, Decode(bytes), markSaved: true);
+        (var text, _encoding) = TextFile.Read(FilePath);
+        Host.SetText(Id, text, markSaved: true);
         IsDirty = false;
     }
 

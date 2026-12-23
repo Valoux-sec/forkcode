@@ -6,6 +6,7 @@ public sealed record ProviderDef(string Id, string Name, bool IsAnthropic, strin
 /// <summary>Kullanıcının bir sağlayıcı için girdiği ayarlar.</summary>
 public sealed class ProviderConfig
 {
+    [System.Text.Json.Serialization.JsonConverter(typeof(SecretConverter))]
     public string ApiKey { get; set; } = "";
     public string BaseUrl { get; set; } = "";
     public bool Enabled { get; set; } = true;
@@ -29,16 +30,16 @@ public static class Providers
 {
     public static readonly ProviderDef[] All =
     [
-        new("anthropic", "Anthropic", true, "", "ANTHROPIC_API_KEY", true, "Claude modelleri. Boşsa ANTHROPIC_API_KEY ya da `ant auth login` oturumu kullanılır."),
-        new("openrouter", "OpenRouter", false, "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", true, "Tek key ile yüzlerce model (OpenAI, Google, Meta, Mistral, DeepSeek...)."),
-        new("openai", "OpenAI", false, "https://api.openai.com/v1", "OPENAI_API_KEY", true, "GPT ve o serisi modeller."),
-        new("gemini", "Google Gemini", false, "https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY", true, "Gemini modelleri (OpenAI uyumlu uç nokta)."),
-        new("deepseek", "DeepSeek", false, "https://api.deepseek.com/v1", "DEEPSEEK_API_KEY", true, "DeepSeek Chat ve Reasoner."),
-        new("xai", "xAI", false, "https://api.x.ai/v1", "XAI_API_KEY", true, "Grok modelleri."),
-        new("groq", "Groq", false, "https://api.groq.com/openai/v1", "GROQ_API_KEY", true, "Çok hızlı açık modeller (Llama, Qwen...)."),
+        new("anthropic", "Anthropic", true, "", "ANTHROPIC_API_KEY", true, L.T("Boşsa ANTHROPIC_API_KEY ya da `ant auth login` oturumu kullanılır.")),
+        new("openrouter", "OpenRouter", false, "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", true, L.T("Tek key ile yüzlerce model (OpenAI, Google, Meta, Mistral, DeepSeek...).")),
+        new("openai", "OpenAI", false, "https://api.openai.com/v1", "OPENAI_API_KEY", true, L.T("GPT ve o serisi modeller.")),
+        new("gemini", "Google Gemini", false, "https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY", true, L.T("Gemini modelleri (OpenAI uyumlu uç nokta).")),
+        new("deepseek", "DeepSeek", false, "https://api.deepseek.com/v1", "DEEPSEEK_API_KEY", true, L.T("DeepSeek Chat ve Reasoner.")),
+        new("xai", "xAI", false, "https://api.x.ai/v1", "XAI_API_KEY", true, L.T("Grok modelleri.")),
+        new("groq", "Groq", false, "https://api.groq.com/openai/v1", "GROQ_API_KEY", true, L.T("Çok hızlı açık modeller (Llama, Qwen...).")),
         new("mistral", "Mistral", false, "https://api.mistral.ai/v1", "MISTRAL_API_KEY", true, "Mistral, Codestral, Devstral."),
-        new("ollama", "Ollama (yerel)", false, "http://localhost:11434/v1", "", false, "Bilgisayarında çalışan yerel modeller. Key gerekmez."),
-        new("custom", "Özel (OpenAI uyumlu)", false, "", "CUSTOM_API_KEY", false, "LM Studio, vLLM, LiteLLM gibi herhangi bir OpenAI uyumlu sunucu."),
+        new("ollama", L.T("Ollama (yerel)"), false, "http://localhost:11434/v1", "", false, L.T("Bilgisayarında çalışan yerel modeller. Key gerekmez.")),
+        new("custom", L.T("Özel (OpenAI uyumlu)"), false, "", "CUSTOM_API_KEY", false, L.T("LM Studio, vLLM, LiteLLM gibi herhangi bir OpenAI uyumlu sunucu.")),
     ];
 
     public static ProviderDef? Find(string id) => All.FirstOrDefault(p => p.Id == id);

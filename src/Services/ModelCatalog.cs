@@ -35,7 +35,7 @@ public static class ModelCatalog
 
     public static string EffortName(string e) => e switch
     {
-        "low" => "Düşük", "medium" => "Orta", "high" => "Yüksek", "xhigh" => "Çok yüksek", "max" => "Maksimum", _ => e,
+        "low" => L.T("Düşük"), "medium" => L.T("Orta"), "high" => L.T("Yüksek"), "xhigh" => L.T("Çok yüksek"), "max" => L.T("Maksimum"), _ => e,
     };
 
     /// <summary>Modelin desteklediği seviyeler. Liste bilinmiyorsa (model kataloğda yok) sağlayıcıya göre tahmin.</summary>
@@ -101,7 +101,7 @@ public static class ModelCatalog
     public static Dictionary<string, string> Status { get; } = new();
     public static HashSet<string> Loaded { get; } = new();
     public static bool LoadedFromApi => Loaded.Contains("anthropic");
-    public static string? LastError => Status.TryGetValue("anthropic", out var s) && s.StartsWith("Bağlanamadı") ? s : null;
+    public static string? LastError => Status.TryGetValue("anthropic", out var s) && s.StartsWith(L.T("Bağlanamadı")) ? s : null;
     public static event Action? Changed;
 
     internal static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
@@ -128,7 +128,7 @@ public static class ModelCatalog
         }
         catch (Exception ex)
         {
-            Status[p.Id] = "Bağlanamadı: " + ex.Message;
+            Status[p.Id] = L.T("Bağlanamadı") + ": " + ex.Message;
             if (!p.IsAnthropic) Replace(p.Id, []);
         }
         if (raise) Changed?.Invoke();
@@ -187,7 +187,7 @@ public static class ModelCatalog
     private static async Task<List<ModelInfo>> FetchOpenAi(AppSettings s, ProviderDef p)
     {
         var baseUrl = Providers.BaseUrl(s, p);
-        if (baseUrl.Length == 0) throw new InvalidOperationException("Base URL boş.");
+        if (baseUrl.Length == 0) throw new InvalidOperationException(L.T("Base URL boş."));
         var key = Providers.Key(s, p);
         async Task<(bool ok, int code, string body)> Get(string url)
         {
@@ -275,7 +275,7 @@ public static class ModelCatalog
         ["anthropic"] = "Anthropic", ["openai"] = "OpenAI", ["google"] = "Google", ["meta"] = "Meta", ["mistral"] = "Mistral",
         ["deepseek"] = "DeepSeek", ["xai"] = "xAI", ["qwen"] = "Qwen", ["moonshot"] = "Moonshot", ["zhipu"] = "Zhipu (GLM)",
         ["microsoft"] = "Microsoft", ["nvidia"] = "NVIDIA", ["cohere"] = "Cohere", ["ollama"] = "Ollama", ["openrouter"] = "OpenRouter",
-        ["groq"] = "Groq", ["custom"] = "Özel", ["minimax"] = "MiniMax", ["perplexity"] = "Perplexity", ["amazon"] = "Amazon",
+        ["groq"] = "Groq", ["custom"] = L.T("Özel"), ["minimax"] = "MiniMax", ["perplexity"] = "Perplexity", ["amazon"] = "Amazon",
     };
 
     public static string VendorName(string v) => VendorNames.TryGetValue(v, out var n) ? n : char.ToUpperInvariant(v[0]) + v[1..];

@@ -84,13 +84,13 @@ public sealed class EditorHost : Grid
             core.WebMessageReceived += OnMessage;
             core.NewWindowRequested += (_, e) => e.Handled = true;
             core.NavigationStarting += (_, e) => { if (!e.Uri.StartsWith($"https://{HostName}/", StringComparison.OrdinalIgnoreCase)) e.Cancel = true; };
-            core.ProcessFailed += (_, e) => Failed?.Invoke("Editör süreci çöktü: " + e.ProcessFailedKind);
-            core.Navigate($"https://{HostName}/editor.html");
+            core.ProcessFailed += (_, e) => Failed?.Invoke(L.T("Editör süreci çöktü: ") + e.ProcessFailedKind);
+            core.Navigate($"https://{HostName}/editor.html?lang={L.Language}");
         }
         catch (Exception ex)
         {
             InitError = ex.Message;
-            Failed?.Invoke("Editör başlatılamadı (WebView2): " + ex.Message);
+            Failed?.Invoke(L.T("Editör başlatılamadı (WebView2): ") + ex.Message);
         }
     }
 

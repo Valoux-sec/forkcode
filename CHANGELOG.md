@@ -1,0 +1,13 @@
+# Changelog
+
+## 1.0.0
+
+The first public version.
+
+- Approval levels: Ask first, Auto edits (default) and Full auto. Commands, deletions, screenshots, mouse and keyboard are asked, with the whole command shown.
+- API keys are encrypted for your Windows account. Keys saved in plain text by an earlier build are encrypted at the next save.
+- The agent's file tools cannot leave the folder through a link, and secrets are left out of searches.
+- Edits keep a file's encoding and line endings.
+- Long command output keeps its end, where the errors are.
+- Tokens in the status bar, and the cost when the provider reports it.
+- English interface next to Turkish.

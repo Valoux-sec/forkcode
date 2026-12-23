@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO;
@@ -64,6 +64,7 @@ public partial class MainWindow : Window, IAgentHost
     private List<QuickItem> _quickFiles = new();
     private readonly DispatcherTimer _workingTimer, _searchTimer, _autoSaveTimer;
     private int _workingDots;
+    private readonly UsageMeter _usage = new();
 
     public MainWindow()
     {
@@ -71,6 +72,7 @@ public partial class MainWindow : Window, IAgentHost
         ChatList.ItemsSource = _chat;
         _chat.CollectionChanged += Chat_CollectionChanged;
         Composer.DataContext = _settings;
+        UsageBox.DataContext = _usage;
 
         _host = new EditorHost(_settings);
         EditorHostSlot.Child = _host;
@@ -78,7 +80,7 @@ public partial class MainWindow : Window, IAgentHost
         _host.CursorChanged += c => { if (TabById(c.Id) is { } t) { t.Cursor = c; if (t == ActiveTab) { UpdateCursorStatus(); UpdateContextChip(); } } };
         _host.GestureForwarded += g => HandleGesture(g);
         _host.ZoomRequested += d => _settings.EditorFontSize = d == 0 ? 13.5 : _settings.EditorFontSize + d;
-        _host.Failed += msg => Ui(() => { StatusText.Text = msg; AddItem(new NoticeChatItem { IsError = true, Text = msg + "\nWebView2 Runtime yüklü değilse: https://developer.microsoft.com/microsoft-edge/webview2/" }); });
+        _host.Failed += msg => Ui(() => { StatusText.Text = msg; AddItem(new NoticeChatItem { IsError = true, Text = msg + "\n" + L.T("WebView2 Runtime yüklü değilse:") + " https://developer.microsoft.com/microsoft-edge/webview2/" }); });
 
         StateChanged += (_, _) =>
         {
@@ -90,7 +92,7 @@ public partial class MainWindow : Window, IAgentHost
         Closing += MainWindow_Closing;
 
         _workingTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
-        _workingTimer.Tick += (_, _) => WorkingText.Text = "Çalışıyor" + new string('.', _workingDots = (_workingDots + 1) % 4);
+        _workingTimer.Tick += (_, _) => WorkingText.Text = L.T("Çalışıyor") + new string('.', _workingDots = (_workingDots + 1) % 4);
         _searchTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) };
         _searchTimer.Tick += async (_, _) => { _searchTimer.Stop(); await RunSearchAsync(); };
         _autoSaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1200) };
@@ -126,8 +128,8 @@ public partial class MainWindow : Window, IAgentHost
                 if (_rootNode != null && EnumerateProjectFiles(_rootNode.FullPath).FirstOrDefault(f => f.EndsWith(".cs")) is { } cs) OpenFile(cs, line: 12);
             }
             if (args.Contains("--settings")) OpenSettings();
-            if (args.Contains("--providers")) OpenSettings("Sağlayıcılar");
-            if (args.Contains("--appearance")) OpenSettings("Görünüm");
+            if (args.Contains("--providers")) OpenSettings(L.T("Sağlayıcılar"));
+            if (args.Contains("--appearance")) OpenSettings(L.T("Görünüm"));
             if (args.Contains("--agentpage")) OpenSettings("Agent");
             if (args.Contains("--models")) Dispatcher.BeginInvoke(() => RouteButton_Click(RouteButton, new RoutedEventArgs()), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             if (args.Contains("--modes")) Dispatcher.BeginInvoke(() => ModeButton_Click(ModeButton, new RoutedEventArgs()), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
@@ -140,25 +142,26 @@ public partial class MainWindow : Window, IAgentHost
     /// <summary>`ForkCode.exe --demo`: API çağırmadan chat arayüzünü örnek içerikle gösterir.</summary>
     private void AddDemoItems()
     {
-        ChatTitle.Text = "Login hatasını düzelt";
-        _chat.Add(new UserChatItem { Text = "Login olurken null reference hatası alıyorum, düzeltir misin?", ContextFile = "src/Auth/LoginService.cs", Route = "Otomatik · Claude Opus 5.5 · high" });
-        RouteItem(new ThinkingChatItem { Text = "Kullanıcı login akışında NRE alıyor. Önce LoginService'e bakıp user lookup kısmını kontrol etmeliyim.", IsActive = false });
-        RouteItem(new AssistantChatItem { Text = "Bi login akışına bakayım." });
-        RouteItem(new ToolChatItem { Kind = ToolKind.Search, ToolName = "search", Verb = "Aradı", Detail = "FindUserAsync", State = ToolState.Done, Output = "src/Auth/LoginService.cs:42: var user = await _repo.FindUserAsync(email);" });
-        RouteItem(new ToolChatItem { Kind = ToolKind.Read, ToolName = "read_file", Verb = "Okudu", Detail = "src/Auth/LoginService.cs", State = ToolState.Done });
-        RouteItem(new AssistantChatItem { Text = "Dosyayı buldum, klasör yapısına da bakayım." });
-        RouteItem(new ToolChatItem { Kind = ToolKind.Command, ToolName = "run_command", Verb = "Çalıştırdı", Detail = "Get-ChildItem -Force | Select-Object Name, Length", State = ToolState.Done, Output = "Name      Length\n----      ------\nsrc\nForkCode.sln  2104" });
-        RouteItem(new ToolChatItem { Kind = ToolKind.Other, ToolName = "notify_user", Verb = "Bildirdi", State = ToolState.Done });
-        RouteItem(new AssistantChatItem { Text = "Aynı null hatası `ResetPasswordAsync` içinde de var, onu da düzelteceğim.", IsNote = true });
-        RouteItem(new ToolChatItem { Kind = ToolKind.Read, ToolName = "read_file", Verb = "Okudu", Detail = "src/Auth/PasswordService.cs", State = ToolState.Done });
-        RouteItem(new AssistantChatItem { Text = "Sorun `FindUserAsync` sonucunun **null kontrolü yapılmadan** kullanılması. Kullanıcı bulunamazsa `user.PasswordHash` patlıyor.\n\nŞunu yapıyorum:\n- null kontrolü ekle\n- anlamlı bir hata dön" });
+        ChatTitle.Text = L.T("Login hatasını düzelt");
+        _chat.Add(new UserChatItem { Text = L.T("Login olurken null reference hatası alıyorum, düzeltir misin?"), ContextFile = "src/Auth/LoginService.cs", Route = null });
+        RouteItem(new ThinkingChatItem { Text = L.T("Kullanıcı login akışında NRE alıyor. Önce LoginService'e bakıp user lookup kısmını kontrol etmeliyim."), IsActive = false });
+        RouteItem(new AssistantChatItem { Text = L.T("Bi login akışına bakayım.") });
+        RouteItem(new ToolChatItem { Kind = ToolKind.Search, ToolName = "search", Verb = L.T("Aradı"), Detail = "FindUserAsync", State = ToolState.Done, Output = "src/Auth/LoginService.cs:42: var user = await _repo.FindUserAsync(email);" });
+        RouteItem(new ToolChatItem { Kind = ToolKind.Read, ToolName = "read_file", Verb = L.T("Okudu"), Detail = "src/Auth/LoginService.cs", State = ToolState.Done });
+        RouteItem(new AssistantChatItem { Text = L.T("Dosyayı buldum, klasör yapısına da bakayım.") });
+        RouteItem(new ToolChatItem { Kind = ToolKind.Command, ToolName = "run_command", Verb = L.T("Çalıştırdı"), Detail = "Get-ChildItem -Force | Select-Object Name, Length", State = ToolState.Done, Output = "Name      Length\n----      ------\nsrc\nForkCode.sln  2104" });
+        RouteItem(new ToolChatItem { Kind = ToolKind.Other, ToolName = "notify_user", Verb = L.T("Bildirdi"), State = ToolState.Done });
+        RouteItem(new AssistantChatItem { Text = L.T("Aynı null hatası `ResetPasswordAsync` içinde de var, onu da düzelteceğim."), IsNote = true });
+        RouteItem(new ToolChatItem { Kind = ToolKind.Read, ToolName = "read_file", Verb = L.T("Okudu"), Detail = "src/Auth/PasswordService.cs", State = ToolState.Done });
+        RouteItem(new AssistantChatItem { Text = L.T("Sorun `FindUserAsync` sonucunun **null kontrolü yapılmadan** kullanılması. Kullanıcı bulunamazsa `user.PasswordHash` patlıyor.\n\nŞunu yapıyorum:\n- null kontrolü ekle\n- anlamlı bir hata dön") });
         var (diff, add, del) = DiffBuilder.Build(
             "public async Task<LoginResult> LoginAsync(string email, string password)\n{\n    var user = await _repo.FindUserAsync(email);\n    if (!_hasher.Verify(password, user.PasswordHash))\n        return LoginResult.Fail(\"Hatalı şifre\");\n    return LoginResult.Ok(user);\n}",
             "public async Task<LoginResult> LoginAsync(string email, string password)\n{\n    var user = await _repo.FindUserAsync(email);\n    if (user is null)\n        return LoginResult.Fail(\"Kullanıcı bulunamadı\");\n    if (!_hasher.Verify(password, user.PasswordHash))\n        return LoginResult.Fail(\"Hatalı şifre\");\n    return LoginResult.Ok(user);\n}");
-        RouteItem(new ToolChatItem { Kind = ToolKind.Edit, ToolName = "edit_file", Verb = "Düzenledi", Detail = "src/Auth/LoginService.cs", Diff = diff, Added = add, Removed = del, IsExpanded = true, State = ToolState.Done, FullPath = "x", HadOriginal = true });
-        RouteItem(new ToolChatItem { Kind = ToolKind.Edit, ToolName = "write_file", Verb = "Yeniden yazdı", Detail = "core/stats.py", Diff = diff, Added = 30, Removed = 12, State = ToolState.Done, FullPath = "x", HadOriginal = true });
-        RouteItem(new ToolChatItem { Kind = ToolKind.Screen, ToolName = "screenshot", Verb = "Ekran görüntüsü aldı", Detail = "tam ekran", State = ToolState.Done });
-        RouteItem(new ToolChatItem { Kind = ToolKind.Command, ToolName = "run_command", Verb = "Çalıştırıyor", Detail = "dotnet test", Output = "  Passed!  - Failed: 0, Passed: 24, Skipped: 0", State = ToolState.Running });
+        RouteItem(new ToolChatItem { Kind = ToolKind.Edit, ToolName = "edit_file", Verb = L.T("Düzenledi"), Detail = "src/Auth/LoginService.cs", Diff = diff, Added = add, Removed = del, IsExpanded = true, State = ToolState.Done, FullPath = "x", HadOriginal = true });
+        RouteItem(new ToolChatItem { Kind = ToolKind.Edit, ToolName = "write_file", Verb = L.T("Yeniden yazdı"), Detail = "core/stats.py", Diff = diff, Added = 30, Removed = 12, State = ToolState.Done, FullPath = "x", HadOriginal = true });
+        RouteItem(new ToolChatItem { Kind = ToolKind.Screen, ToolName = "screenshot", Verb = L.T("Ekran görüntüsü aldı"), Detail = L.T("tam ekran"), State = ToolState.Done });
+        RouteItem(new ToolChatItem { Kind = ToolKind.Command, ToolName = "run_command", Verb = L.T("Çalıştırıyor"), Detail = "dotnet test", Output = "dotnet test --configuration Release", IsExpanded = true, State = ToolState.WaitingApproval });
+        _usage.Add(new TokenUsage(37_300, 31_000, 900));
     }
 
     /// <summary>`--logos`: tüm üretici logolarını bir kartta gösterir (görsel kontrol için).</summary>
@@ -250,7 +253,7 @@ public partial class MainWindow : Window, IAgentHost
     private void ApplyAllSettings()
     {
         foreach (var p in new[] { nameof(AppSettings.UiScale), nameof(AppSettings.ShowStatusBar), nameof(AppSettings.TerminalFontSize),
-                                  nameof(AppSettings.CompactExplorer), nameof(AppSettings.Shell), nameof(AppSettings.SendEditorContext), nameof(AppSettings.AgentMode),
+                                  nameof(AppSettings.CompactExplorer), nameof(AppSettings.Shell), nameof(AppSettings.SendEditorContext), nameof(AppSettings.AgentMode), nameof(AppSettings.Approval),
                                   nameof(AppSettings.UiFont), nameof(AppSettings.UiTextStyle) })
             Settings_PropertyChanged(this, new PropertyChangedEventArgs(p));
     }
@@ -273,6 +276,7 @@ public partial class MainWindow : Window, IAgentHost
                 ShellLabel.Text = _settings.Shell switch { "pwsh" => "PowerShell 7", "cmd" => "cmd", _ => "Windows PowerShell" }; break;
             case nameof(AppSettings.SendEditorContext): UpdateContextChip(); break;
             case nameof(AppSettings.AgentMode): UpdateMode(); break;
+            case nameof(AppSettings.Approval): UpdateApproval(); break;
             case nameof(AppSettings.UiFont): UiText.ApplyFont(_settings); break;
             case nameof(AppSettings.UiTextStyle): UiText.ApplyRendering(this, _settings); break;
             case nameof(AppSettings.RouterMode) or nameof(AppSettings.Effort) or nameof(AppSettings.FastModel) or nameof(AppSettings.BalancedModel)
@@ -282,9 +286,9 @@ public partial class MainWindow : Window, IAgentHost
     });
 
     // =========================================================== IAgentHost
-    // Düzenleme ve komutlar her zaman onaysız çalışır (kullanıcı isteği); geri alma her diff kartında durur.
-    public bool AutoApplyEdits => true;
-    public bool AutoRunCommands => true;
+    // Neyin sorulacağı Approvals'ta; kullanıcı sohbetin üstünden seçer. Geri alma her diff kartında durur.
+    public string Approval => _settings.Approval;
+    public void OnUsage(TokenUsage usage) => Ui(() => _usage.Add(usage));
 
     public void AddItem(ChatItem item) => Ui(() => RouteItem(item));
 
@@ -408,7 +412,7 @@ public partial class MainWindow : Window, IAgentHost
 
     private async void PickFolder()
     {
-        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Çalışma klasörünü seç" };
+        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = L.T("Çalışma klasörünü seç") };
         if (dlg.ShowDialog(this) == true) await LoadFolderAsync(dlg.FolderName);
     }
 
@@ -446,7 +450,7 @@ public partial class MainWindow : Window, IAgentHost
         catch (Exception ex)
         {
             _agent = null;
-            AddItem(new NoticeChatItem { IsError = true, Text = "Agent başlatılamadı: " + ex.Message + "\nAyarlar > Agent'tan API key gir, ANTHROPIC_API_KEY tanımla ya da terminalde `ant auth login` çalıştır." });
+            AddItem(new NoticeChatItem { IsError = true, Text = L.T("Agent başlatılamadı: ") + ex.Message });
         }
     }
 
@@ -526,7 +530,7 @@ public partial class MainWindow : Window, IAgentHost
     {
         _searchCts?.Cancel();
         var q = SearchBox.Text;
-        if (_rootNode is null) { SearchSummary.Text = "Önce bir klasör aç."; return; }
+        if (_rootNode is null) { SearchSummary.Text = L.T("Önce bir klasör aç."); return; }
         if (q.Length == 0) { SearchResults.ItemsSource = null; SearchSummary.Text = ""; return; }
 
         Regex rx;
@@ -537,21 +541,21 @@ public partial class MainWindow : Window, IAgentHost
             var o = RegexOptions.CultureInvariant | (SearchCase.IsChecked == true ? RegexOptions.None : RegexOptions.IgnoreCase);
             rx = new Regex(pat, o, TimeSpan.FromMilliseconds(250));
         }
-        catch (ArgumentException ex) { SearchSummary.Text = "Geçersiz regex: " + ex.Message; return; }
+        catch (ArgumentException ex) { SearchSummary.Text = L.T("Geçersiz regex: ") + ex.Message; return; }
 
         var globs = SearchGlob.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(g => g.Replace('\\', '/')).ToArray();
         var cts = _searchCts = new CancellationTokenSource();
         var root = _rootNode.FullPath;
-        SearchSummary.Text = "Aranıyor…";
+        SearchSummary.Text = L.T("Aranıyor…");
         (List<SearchGroup> groups, int total, bool capped) res;
         try { res = await Task.Run(() => SearchFiles(root, rx, globs, cts.Token), cts.Token); }
         catch (OperationCanceledException) { return; }
         if (cts.IsCancellationRequested) return;
 
         SearchResults.ItemsSource = res.groups;
-        SearchSummary.Text = res.total == 0 ? "Sonuç yok"
-            : $"{res.total}{(res.capped ? "+" : "")} sonuç, {res.groups.Count} dosya";
+        SearchSummary.Text = res.total == 0 ? L.T("Sonuç yok")
+            : L.F("{0} sonuç, {1} dosya", res.total + (res.capped ? "+" : ""), res.groups.Count);
         Anim.FadeIn(SearchResults, 4, 160);
     }
 
@@ -697,24 +701,24 @@ public partial class MainWindow : Window, IAgentHost
     {
         var list = new List<QuickItem>
         {
-            new("Ayarlar", "", null, CmdGlyph("I.Settings"), "Ctrl+,", () => OpenSettings()),
-            new("Klasör aç", "", null, CmdGlyph("I.FolderOpen"), "Ctrl+O", PickFolder),
-            new("Yeni dosya", "", null, CmdGlyph("I.Plus"), "Ctrl+N", () => NewFile_Click(this, new RoutedEventArgs())),
-            new("Tümünü kaydet", "", null, CmdGlyph("I.Check"), "Ctrl+Shift+S", () => _ = SaveAllAsync()),
-            new("Satıra git", "", null, CmdGlyph("I.ChevronRight"), "Ctrl+G", GotoLine),
-            new("Projede ara", "", null, CmdGlyph("I.Search"), "Ctrl+Shift+F", () => HandleGesture("Ctrl+Shift+F")),
-            new("Terminal aç / kapat", "", null, CmdGlyph("I.Terminal"), "Ctrl+J", ToggleTerminal),
-            new("Kenar çubuğu aç / kapat", "", null, CmdGlyph("I.PanelLeft"), "Ctrl+B", ToggleSidebar),
-            new("Agent paneli aç / kapat", "", null, CmdGlyph("I.PanelRight"), "Ctrl+I", ToggleAgent),
-            new("Yeni sohbet", "", null, CmdGlyph("I.Sparkle"), "", () => NewChat_Click(this, new RoutedEventArgs())),
-            new("Sağlayıcılar ve API key'ler", "", null, CmdGlyph("I.Plug"), "", () => OpenSettings("Sağlayıcılar")),
-            new("Model seç", "", null, CmdGlyph("I.Route"), "", () => RouteButton_Click(this, new RoutedEventArgs())),
-            new("Klavye kısayolları", "", null, CmdGlyph("I.Keyboard"), "", () => OpenSettings("Kısayollar")),
-            new("Özel talimatlar", "", null, CmdGlyph("I.User"), "", () => OpenSettings("Talimatlar")),
-            new("Hakkında", "", null, CmdGlyph("I.Info"), "", () => OpenSettings("Hakkında")),
+            new(L.T("Ayarlar"), "", null, CmdGlyph("I.Settings"), "Ctrl+,", () => OpenSettings()),
+            new(L.T("Klasör aç"), "", null, CmdGlyph("I.FolderOpen"), "Ctrl+O", PickFolder),
+            new(L.T("Yeni dosya"), "", null, CmdGlyph("I.Plus"), "Ctrl+N", () => NewFile_Click(this, new RoutedEventArgs())),
+            new(L.T("Tümünü kaydet"), "", null, CmdGlyph("I.Check"), "Ctrl+Shift+S", () => _ = SaveAllAsync()),
+            new(L.T("Satıra git"), "", null, CmdGlyph("I.ChevronRight"), "Ctrl+G", GotoLine),
+            new(L.T("Projede ara"), "", null, CmdGlyph("I.Search"), "Ctrl+Shift+F", () => HandleGesture("Ctrl+Shift+F")),
+            new(L.T("Terminal aç / kapat"), "", null, CmdGlyph("I.Terminal"), "Ctrl+J", ToggleTerminal),
+            new(L.T("Kenar çubuğu aç / kapat"), "", null, CmdGlyph("I.PanelLeft"), "Ctrl+B", ToggleSidebar),
+            new(L.T("Agent paneli aç / kapat"), "", null, CmdGlyph("I.PanelRight"), "Ctrl+I", ToggleAgent),
+            new(L.T("Yeni sohbet"), "", null, CmdGlyph("I.Sparkle"), "", () => NewChat_Click(this, new RoutedEventArgs())),
+            new(L.T("Sağlayıcılar ve API key'ler"), "", null, CmdGlyph("I.Plug"), "", () => OpenSettings(L.T("Sağlayıcılar"))),
+            new(L.T("Model seç"), "", null, CmdGlyph("I.Route"), "", () => RouteButton_Click(this, new RoutedEventArgs())),
+            new(L.T("Klavye kısayolları"), "", null, CmdGlyph("I.Keyboard"), "", () => OpenSettings(L.T("Kısayollar"))),
+            new(L.T("Özel talimatlar"), "", null, CmdGlyph("I.User"), "", () => OpenSettings(L.T("Talimatlar"))),
+            new(L.T("Hakkında"), "", null, CmdGlyph("I.Info"), "", () => OpenSettings(L.T("Hakkında"))),
         };
         foreach (var t in ThemeManager.All)
-            list.Add(new("Tema: " + t.Name, "", null, CmdGlyph("I.Palette"), t.Id == _settings.Theme ? "aktif" : "", () => _settings.Theme = t.Id));
+            list.Add(new(L.T("Tema: ") + t.Name, "", null, CmdGlyph("I.Palette"), t.Id == _settings.Theme ? "aktif" : "", () => _settings.Theme = t.Id));
         return list;
     }
 
@@ -726,7 +730,7 @@ public partial class MainWindow : Window, IAgentHost
         {
             var q = raw[1..].Trim();
             items = Commands().Where(c => q.Length == 0 || c.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase)).ToList();
-            QuickOpenMode.Text = "Komutlar";
+            QuickOpenMode.Text = L.T("Komutlar");
         }
         else if (raw.StartsWith(':'))
         {
@@ -735,10 +739,10 @@ public partial class MainWindow : Window, IAgentHost
             if (ActiveTab is { } tab && int.TryParse(q.Split(':')[0], out int ln) && ln > 0)
             {
                 int col = q.Contains(':') && int.TryParse(q.Split(':')[1], out int c) ? c : 1;
-                items.Add(new QuickItem($"Satır {ln}" + (col > 1 ? $", sütun {col}" : ""), Path.GetFileName(tab.FilePath), null,
+                items.Add(new QuickItem(L.F("Satır {0}", ln) + (col > 1 ? L.F(", sütun {0}", col) : ""), Path.GetFileName(tab.FilePath), null,
                     CmdGlyph("I.ChevronRight"), "Enter", () => { _host.Reveal(tab.Id, ln, col); }));
             }
-            QuickOpenMode.Text = ActiveTab is null ? "Açık dosya yok" : $"Satıra git · {ActiveTab.Cursor?.Lines ?? 0} satır";
+            QuickOpenMode.Text = ActiveTab is null ? L.T("Açık dosya yok") : L.F("Satıra git · {0} satır", ActiveTab.Cursor?.Lines ?? 0);
         }
         else
         {
@@ -746,7 +750,7 @@ public partial class MainWindow : Window, IAgentHost
             if (_rootNode is null)
             {
                 items = Commands().Take(3).ToList();
-                QuickOpenMode.Text = "Klasör açık değil";
+                QuickOpenMode.Text = L.T("Klasör açık değil");
             }
             else
             {
@@ -761,7 +765,7 @@ public partial class MainWindow : Window, IAgentHost
                     src = _quickFiles.OrderByDescending(i => open.Contains(i.FullPath!));
                 }
                 items = src.Take(80).ToList();
-                QuickOpenMode.Text = $"{_quickFiles.Count} dosya";
+                QuickOpenMode.Text = L.F("{0} dosya", _quickFiles.Count);
             }
         }
         QuickOpenList.ItemsSource = items;
@@ -819,13 +823,13 @@ public partial class MainWindow : Window, IAgentHost
             try
             {
                 if (!File.Exists(path)) return;
-                if (new FileInfo(path).Length > 10_000_000) { StatusText.Text = "Dosya çok büyük (>10MB)"; return; }
+                if (new FileInfo(path).Length > 10_000_000) { StatusText.Text = L.T("Dosya çok büyük (>10MB)"); return; }
                 tab = new EditorTab(path, _host);
                 tab.CloseRequested += t => _ = CloseTabAsync(t);
                 _tabs.Add(tab);
                 EditorTabs.Items.Add(tab.Tab);
             }
-            catch (Exception ex) { StatusText.Text = "Açılamadı: " + ex.Message; return; }
+            catch (Exception ex) { StatusText.Text = L.T("Açılamadı: ") + ex.Message; return; }
         }
         EditorTabs.SelectedItem = tab.Tab;
         if (line > 0) _host.Reveal(tab.Id, line, col, length);
@@ -837,7 +841,7 @@ public partial class MainWindow : Window, IAgentHost
     {
         if (!force && tab.IsDirty)
         {
-            var r = MessageBox.Show(this, $"{Path.GetFileName(tab.FilePath)} dosyasındaki değişiklikler kaydedilsin mi?", "ForkCode", MessageBoxButton.YesNoCancel);
+            var r = MessageBox.Show(this, L.F("{0} dosyasındaki değişiklikler kaydedilsin mi?", Path.GetFileName(tab.FilePath)), "ForkCode", MessageBoxButton.YesNoCancel);
             if (r == MessageBoxResult.Cancel) return false;
             if (r == MessageBoxResult.Yes) await tab.SaveAsync();
         }
@@ -861,7 +865,7 @@ public partial class MainWindow : Window, IAgentHost
     {
         foreach (var t in _tabs.Where(t => t.IsDirty).ToList())
         {
-            var r = MessageBox.Show(this, $"{Path.GetFileName(t.FilePath)} dosyasındaki değişiklikler kaydedilsin mi?", "ForkCode", MessageBoxButton.YesNoCancel);
+            var r = MessageBox.Show(this, L.F("{0} dosyasındaki değişiklikler kaydedilsin mi?", Path.GetFileName(t.FilePath)), "ForkCode", MessageBoxButton.YesNoCancel);
             if (r == MessageBoxResult.Cancel) return false;
             if (r == MessageBoxResult.Yes) await t.SaveAsync();
         }
@@ -875,8 +879,8 @@ public partial class MainWindow : Window, IAgentHost
         if (empty && WelcomePanel.Visibility != Visibility.Visible) Anim.FadeIn(WelcomePanel, 8, 220);
         else if (!empty) WelcomePanel.Visibility = Visibility.Collapsed;
         WelcomeSub.Text = _rootNode is null
-            ? "Bir klasör aç, dosyalarını düzenle, agent'a iş ver."
-            : $"{Path.GetFileName(_rootNode.FullPath.TrimEnd('\\'))} açık. Bir dosya seç ya da agent'a ne yapmak istediğini yaz.";
+            ? L.T("Bir klasör aç, dosyalarını düzenle, agent'a iş ver.")
+            : L.F("{0} açık. Bir dosya seç ya da agent'a ne yapmak istediğini yaz.", Path.GetFileName(_rootNode.FullPath.TrimEnd('\\')));
         UpdateEditorVisibility();
     }
 
@@ -905,7 +909,7 @@ public partial class MainWindow : Window, IAgentHost
         var tab = ActiveTab;
         if (tab != null && _settings.SendEditorContext && tab.Cursor is { Selection: > 0 } cur)
         {
-            ContextChip.Text = $"{RelPath(tab.FilePath)} · seçim ({cur.Selection} karakter)";
+            ContextChip.Text = L.F("{0} · seçim ({1} karakter)", RelPath(tab.FilePath), cur.Selection);
             var g = FileIcons.For(tab.FilePath);
             ContextChipIcon.Data = g.Icon;
             ContextChipIcon.Foreground = g.Color;
@@ -918,8 +922,8 @@ public partial class MainWindow : Window, IAgentHost
 
     private static readonly Dictionary<string, string> LangNames = new()
     {
-        ["plain"] = "Düz metin", ["csharp"] = "C#", ["cpp"] = "C / C++", ["js"] = "JavaScript / TypeScript", ["java"] = "Java", ["go"] = "Go",
-        ["rust"] = "Rust", ["php"] = "PHP", ["python"] = "Python", ["config"] = "Yapılandırma", ["shell"] = "Shell", ["markup"] = "XML / HTML",
+        ["plain"] = L.T("Düz metin"), ["csharp"] = "C#", ["cpp"] = "C / C++", ["js"] = "JavaScript / TypeScript", ["java"] = "Java", ["go"] = "Go",
+        ["rust"] = "Rust", ["php"] = "PHP", ["python"] = "Python", ["config"] = L.T("Yapılandırma"), ["shell"] = "Shell", ["markup"] = "XML / HTML",
         ["css"] = "CSS", ["json"] = "JSON", ["md"] = "Markdown",
     };
 
@@ -927,7 +931,7 @@ public partial class MainWindow : Window, IAgentHost
     {
         var c = ActiveTab?.Cursor;
         if (c is null) { StatusCursor.Text = StatusEol.Text = StatusLang.Text = ""; return; }
-        StatusCursor.Text = $"Sat {c.Line}, Süt {c.Col}" + (c.Selection > 0 ? $"  ({c.Selection} seçili)" : "");
+        StatusCursor.Text = L.F("Sat {0}, Süt {1}", c.Line, c.Col) + (c.Selection > 0 ? "  " + L.F("({0} seçili)", c.Selection) : "");
         StatusEol.Text = c.Eol;
         StatusLang.Text = LangNames.TryGetValue(c.Language, out var n) ? n : c.Language;
     }
@@ -941,23 +945,23 @@ public partial class MainWindow : Window, IAgentHost
         foreach (var t in _tabs.Where(t => t.IsDirty).ToList())
         {
             try { await t.SaveAsync(); n++; }
-            catch (Exception ex) { StatusText.Text = "Kaydedilemedi: " + ex.Message; return; }
+            catch (Exception ex) { StatusText.Text = L.T("Kaydedilemedi: ") + ex.Message; return; }
         }
-        if (!quiet || n > 0) StatusText.Text = quiet ? $"Otomatik kaydedildi ({n})" : "Tümü kaydedildi";
+        if (!quiet || n > 0) StatusText.Text = quiet ? L.F("Otomatik kaydedildi ({0})", n) : L.T("Tümü kaydedildi");
     }
 
     private async Task SaveActiveAsync()
     {
         var tab = ActiveTab;
         if (tab is null) return;
-        try { await tab.SaveAsync(); StatusText.Text = "Kaydedildi · " + RelPath(tab.FilePath); }
-        catch (Exception ex) { StatusText.Text = "Kaydedilemedi: " + ex.Message; }
+        try { await tab.SaveAsync(); StatusText.Text = L.T("Kaydedildi · ") + RelPath(tab.FilePath); }
+        catch (Exception ex) { StatusText.Text = L.T("Kaydedilemedi: ") + ex.Message; }
     }
 
     private void NewFile_Click(object sender, RoutedEventArgs e)
     {
         if (_rootNode is null) { PickFolder(); return; }
-        var name = Prompt.Ask(this, "Yeni dosya", "yeni.txt", "Klasöre göre yol yaz, alt klasörler otomatik oluşur (ör. src/util/helper.cs)");
+        var name = Prompt.Ask(this, L.T("Yeni dosya"), L.T("yeni.txt"), L.T("Klasöre göre yol yaz, alt klasörler otomatik oluşur (ör. src/util/helper.cs)"));
         if (string.IsNullOrWhiteSpace(name)) return;
         try
         {
@@ -976,7 +980,7 @@ public partial class MainWindow : Window, IAgentHost
         var tab = ActiveTab;
         if (tab is null) return;
         var cur = tab.Cursor;
-        var s = Prompt.Ask(this, "Satıra git", cur?.Line.ToString() ?? "", $"Satır veya satır:sütun (1 - {cur?.Lines ?? 1})");
+        var s = Prompt.Ask(this, L.T("Satıra git"), cur?.Line.ToString() ?? "", L.F("Satır veya satır:sütun (1 - {0})", cur?.Lines ?? 1));
         if (string.IsNullOrWhiteSpace(s)) { _host.FocusEditor(); return; }
         var parts = s.Split(':', ',');
         if (!int.TryParse(parts[0].Trim(), out int line)) return;
@@ -987,7 +991,7 @@ public partial class MainWindow : Window, IAgentHost
 
     // =========================================================== Ayarlar (tam sayfa)
     private void Settings_Click(object sender, RoutedEventArgs e) => OpenSettings();
-    private void About_Click(object sender, RoutedEventArgs e) => OpenSettings("Hakkında");
+    private void About_Click(object sender, RoutedEventArgs e) => OpenSettings(L.T("Hakkında"));
     private void CloseSettings_Click(object sender, RoutedEventArgs e) => CloseSettings();
     private bool SettingsOpen => SettingsOverlay.Visibility == Visibility.Visible;
 
@@ -1016,11 +1020,11 @@ public partial class MainWindow : Window, IAgentHost
     {
         (string icon, string text, string keys, Action run)[] rows =
         [
-            ("I.FolderOpen", "Klasör aç", "Ctrl O", PickFolder),
-            ("I.Search", "Dosyaya git", "Ctrl P", () => ShowQuickOpen()),
-            ("I.Sparkle", "Agent'a yaz", "Ctrl L", FocusChat),
+            ("I.FolderOpen", L.T("Klasör aç"), "Ctrl O", PickFolder),
+            ("I.Search", L.T("Dosyaya git"), "Ctrl P", () => ShowQuickOpen()),
+            ("I.Sparkle", L.T("Agent'a yaz"), "Ctrl L", FocusChat),
             ("I.Terminal", "Terminal", "Ctrl J", ToggleTerminal),
-            ("I.Settings", "Ayarlar", "Ctrl ,", () => OpenSettings()),
+            ("I.Settings", L.T("Ayarlar"), "Ctrl ,", () => OpenSettings()),
         ];
         foreach (var (icon, text, keys, run) in rows)
         {
@@ -1047,10 +1051,10 @@ public partial class MainWindow : Window, IAgentHost
     {
         (string icon, string title, string sub, string prompt)[] items =
         [
-            ("I.Book", "Projeyi açıkla", "Yapı, giriş noktaları, bağımlılıklar", "Bu projenin yapısını açıkla: ana klasörler, giriş noktası ve önemli bağımlılıklar."),
-            ("I.Bug", "Hataları bul", "Şüpheli kodu tara ve düzelt", "Projedeki olası hataları bul ve düzelt. Her değişikliğin nedenini kısaca yaz."),
-            ("I.Hammer", "Build et", "Derle, hata varsa çöz", "Projeyi build et, hata ya da uyarı varsa düzelt."),
-            ("I.Wand", "README yaz", "Kurulum ve kullanım belgesi", "Bu proje için kurulum, kullanım ve yapıyı anlatan bir README.md yaz."),
+            ("I.Book", L.T("Projeyi açıkla"), L.T("Yapı, giriş noktaları, bağımlılıklar"), L.T("Bu projenin yapısını açıkla: ana klasörler, giriş noktası ve önemli bağımlılıklar.")),
+            ("I.Bug", L.T("Hataları bul"), L.T("Şüpheli kodu tara ve düzelt"), L.T("Projedeki olası hataları bul ve düzelt. Her değişikliğin nedenini kısaca yaz.")),
+            ("I.Hammer", L.T("Build et"), L.T("Derle, hata varsa çöz"), L.T("Projeyi build et, hata ya da uyarı varsa düzelt.")),
+            ("I.Wand", L.T("README yaz"), L.T("Kurulum ve kullanım belgesi"), L.T("Bu proje için kurulum, kullanım ve yapıyı anlatan bir README.md yaz.")),
         ];
         foreach (var (icon, title, sub, prompt) in items)
         {
@@ -1134,13 +1138,13 @@ public partial class MainWindow : Window, IAgentHost
 
         var text = ChatInput.Text.Trim();
         if (text.Length == 0 && _attachments.Count == 0) return;
-        if (_rootNode is null) { AddItem(new NoticeChatItem { Text = "Önce bir klasör aç (Ctrl+O)." }); return; }
+        if (_rootNode is null) { AddItem(new NoticeChatItem { Text = L.T("Önce bir klasör aç (Ctrl+O).") }); return; }
         if (_agent is null) CreateAgent();
         if (_agent is null) return;
 
         var atts = _attachments.ToList();
         _attachments.Clear(); RenderAttachments();
-        if (text.Length == 0) text = atts.All(a => a.IsImage) ? "Bu görsele bak." : "Eklediğim dosyalara bak.";
+        if (text.Length == 0) text = atts.All(a => a.IsImage) ? L.T("Bu görsele bak.") : L.T("Eklediğim dosyalara bak.");
         var images = atts.Where(a => a.IsImage).Select(a => new AgentService.ImageInput(a.Name, a.MediaType, a.ImageData!)).ToList();
         var filePart = AttachmentPrompt(atts.Where(a => a.IsFile));
 
@@ -1153,7 +1157,7 @@ public partial class MainWindow : Window, IAgentHost
             var (line, sel) = await _host.GetContextAsync(tab.Id);
             if (!string.IsNullOrEmpty(sel) && sel.Length < 20_000)
             {
-                ctxFile = RelPath(tab.FilePath) + $" · seçim ({sel.Split('\n').Length} satır)";
+                ctxFile = L.F("{0} · seçim ({1} satır)", RelPath(tab.FilePath), sel.Split('\n').Length);
                 prompt = $"[Editor context] Selected text in {RelPath(tab.FilePath)} (around line {line}):\n```\n{sel}\n```\n\n" + prompt;
             }
         }
@@ -1171,11 +1175,11 @@ public partial class MainWindow : Window, IAgentHost
         }
         catch (OperationCanceledException)
         {
-            AddItem(new NoticeChatItem { Text = "Durduruldu." });
+            AddItem(new NoticeChatItem { Text = L.T("Durduruldu.") });
         }
         catch (Exception ex)
         {
-            AddItem(new NoticeChatItem { IsError = true, Text = "Hata: " + ex.Message });
+            AddItem(new NoticeChatItem { IsError = true, Text = L.T("Hata: ") + ex.Message });
         }
         finally
         {
@@ -1195,19 +1199,20 @@ public partial class MainWindow : Window, IAgentHost
         UpdateWorkingIndicator();
         if (busy) _workingTimer.Start(); else _workingTimer.Stop();
         SendIcon.Data = (Geometry)FindResource(busy ? "I.Stop" : "I.ArrowUp");
-        SendButton.ToolTip = busy ? "Durdur" : "Gönder (Enter)";
+        SendButton.ToolTip = busy ? L.T("Durdur") : L.T("Gönder (Enter)");
         SendButton.IsEnabled = busy || ChatInput.Text.Trim().Length > 0;
-        StatusText.Text = busy ? "Agent çalışıyor…" : (_rootNode?.FullPath ?? "Hazır");
+        StatusText.Text = busy ? L.T("Agent çalışıyor…") : (_rootNode?.FullPath ?? L.T("Hazır"));
     }
 
     private void ResetChat()
     {
         SaveConversation();
         _agent?.Reset();
+        _usage.Reset();
         _group = null; _pendingText = null;
         _chat.Clear();
         _conv = new Conversation();
-        ChatTitle.Text = "Yeni sohbet";
+        ChatTitle.Text = L.T("Yeni sohbet");
         UpdateModelLabel();
     }
 
@@ -1265,7 +1270,7 @@ public partial class MainWindow : Window, IAgentHost
 
     private void AttachButton_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = "Resim ya da dosya ekle" };
+        var dlg = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = L.T("Resim ya da dosya ekle") };
         if (_rootNode != null) dlg.InitialDirectory = _rootNode.FullPath;
         if (dlg.ShowDialog(this) == true) foreach (var f in dlg.FileNames) AddAttachmentFile(f);
         ChatInput.Focus();
@@ -1280,7 +1285,7 @@ public partial class MainWindow : Window, IAgentHost
     private void Composer_Drop(object sender, DragEventArgs e)
     {
         if (e.Data.GetData(DataFormats.FileDrop) is string[] files) { foreach (var f in files) AddAttachmentFile(f); e.Handled = true; }
-        else if (e.Data.GetData(DataFormats.Bitmap) is BitmapSource bmp) { AddAttachmentImage(bmp, "görsel.png"); e.Handled = true; }
+        else if (e.Data.GetData(DataFormats.Bitmap) is BitmapSource bmp) { AddAttachmentImage(bmp, L.T("görsel.png")); e.Handled = true; }
         ChatInput.Focus();
     }
 
@@ -1296,7 +1301,7 @@ public partial class MainWindow : Window, IAgentHost
             }
             if (Clipboard.ContainsImage() && Clipboard.GetImage() is { } img)
             {
-                AddAttachmentImage(img, $"yapıştırılan-{_attachments.Count(a => a.IsImage) + 1}.png");
+                AddAttachmentImage(img, L.F("yapıştırılan-{0}.png", _attachments.Count(a => a.IsImage) + 1));
                 return true;
             }
         }
@@ -1377,7 +1382,7 @@ public partial class MainWindow : Window, IAgentHost
             }
             grid.Children.Add(body);
             var x = new Button { Width = 18, Height = 18, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-                                 Margin = new Thickness(0, 2, 2, 0), ToolTip = "Kaldır", Content = new IconView { Data = (Geometry)FindResource("I.X"), Size = 11 } };
+                                 Margin = new Thickness(0, 2, 2, 0), ToolTip = L.T("Kaldır"), Content = new IconView { Data = (Geometry)FindResource("I.X"), Size = 11 } };
             x.SetResourceReference(StyleProperty, "Btn.Icon");
             if (a.IsImage) x.SetResourceReference(BackgroundProperty, "Raised");
             x.Click += (_, _) => { _attachments.Remove(att); RenderAttachments(); };
@@ -1418,7 +1423,7 @@ public partial class MainWindow : Window, IAgentHost
         FocusWpf();
         ModelPicker.Open(RouteButton, _settings, System.Windows.Controls.Primitives.PlacementMode.Top, router: true, _settings.SelectedModel,
             r => { _settings.SelectedModel = r; _settings.RouterMode = "model"; },
-            () => OpenSettings("Sağlayıcılar"));
+            () => OpenSettings(L.T("Sağlayıcılar")));
     }
 
     /// <summary>Düşünme seviyesi menüsü: sadece seçili modelin desteklediği seviyeler (Models API / sağlayıcı listesinden).</summary>
@@ -1429,8 +1434,8 @@ public partial class MainWindow : Window, IAgentHost
         var levels = ModelCatalog.EffortsFor(_settings.SelectedModel);
         var cur = ModelCatalog.ClampEffort(_settings.SelectedModel, _settings.Effort);
         var sp = new StackPanel();
-        sp.Children.Add(FloatMenu.Header("DÜŞÜNME SEVİYESİ"));
-        string[] desc = ["Hızlı ve ucuz", "Dengeli", "Dikkatli, önerilen", "Zor işler için", "En derin düşünme"];
+        sp.Children.Add(FloatMenu.Header(L.T("DÜŞÜNME SEVİYESİ")));
+        string[] desc = [L.T("Hızlı ve ucuz"), L.T("Dengeli"), L.T("Dikkatli, önerilen"), L.T("Zor işler için"), L.T("En derin düşünme")];
         foreach (var lv in levels)
         {
             int i = Array.IndexOf(ModelCatalog.AllEfforts, lv);
@@ -1455,9 +1460,9 @@ public partial class MainWindow : Window, IAgentHost
         ModeIcon.Data = (Geometry)FindResource(AgentModes.Icon(m));
         ChatInput.Tag = m switch
         {
-            "plan" => "Ne planlayalım? Agent okur ve adım adım plan çıkarır…",
-            "write" => "Bir şey sor, kod iste, fikir al…",
-            _ => "Bir şey sor ya da bir görev ver…",
+            "plan" => L.T("Ne planlayalım? Agent okur ve adım adım plan çıkarır…"),
+            "write" => L.T("Bir şey sor, kod iste, fikir al…"),
+            _ => L.T("Bir şey sor ya da bir görev ver…"),
         };
     }
 
@@ -1466,7 +1471,7 @@ public partial class MainWindow : Window, IAgentHost
         FocusWpf();
         System.Windows.Controls.Primitives.Popup? popup = null;
         var sp = new StackPanel();
-        sp.Children.Add(FloatMenu.Header("MOD"));
+        sp.Children.Add(FloatMenu.Header(L.T("MOD")));
         foreach (var (id, name, icon, desc) in AgentModes.All)
         {
             var ic = new IconView { Data = (Geometry)FindResource(icon), Size = 16 };
@@ -1475,6 +1480,31 @@ public partial class MainWindow : Window, IAgentHost
             sp.Children.Add(FloatMenu.Row(ic, name, desc, null, id == _settings.AgentMode, () => { _settings.AgentMode = key; popup!.IsOpen = false; }));
         }
         popup = FloatMenu.Show(ModeButton, sp, System.Windows.Controls.Primitives.PlacementMode.Bottom, 260, -150);
+    }
+
+    // =========================================================== Onay seviyesi
+    private void UpdateApproval()
+    {
+        var a = Approvals.All.First(x => x.Id == _settings.Approval);
+        ApprovalText.Text = a.Name;
+        ApprovalIcon.Data = (Geometry)FindResource(a.Icon);
+        ApprovalIcon.SetResourceReference(IconView.ForegroundProperty, a.Id == Approvals.Full ? "Warn" : "Muted");
+    }
+
+    private void ApprovalButton_Click(object sender, RoutedEventArgs e)
+    {
+        FocusWpf();
+        System.Windows.Controls.Primitives.Popup? popup = null;
+        var sp = new StackPanel();
+        sp.Children.Add(FloatMenu.Header(L.T("ONAY")));
+        foreach (var (id, name, icon, desc) in Approvals.All)
+        {
+            var ic = new IconView { Data = (Geometry)FindResource(icon), Size = 16 };
+            ic.SetResourceReference(IconView.ForegroundProperty, id == Approvals.Full ? "Warn" : id == _settings.Approval ? "Accent" : "Muted");
+            var key = id;
+            sp.Children.Add(FloatMenu.Row(ic, name, desc, null, id == _settings.Approval, () => { _settings.Approval = key; popup!.IsOpen = false; }));
+        }
+        popup = FloatMenu.Show(ApprovalButton, sp, System.Windows.Controls.Primitives.PlacementMode.Bottom, 330, -200);
     }
 
     // =========================================================== Sohbet geçmişi
@@ -1499,12 +1529,12 @@ public partial class MainWindow : Window, IAgentHost
         var all = await Task.Run(() => ChatHistory.List());
         System.Windows.Controls.Primitives.Popup? popup = null;
         var root = new StackPanel();
-        var search = new TextBox { Tag = "Sohbetlerde ara", FontSize = 12.5, Margin = new Thickness(4, 2, 4, 6), Padding = new Thickness(8, 6, 8, 6) };
+        var search = new TextBox { Tag = L.T("Sohbetlerde ara"), FontSize = 12.5, Margin = new Thickness(4, 2, 4, 6), Padding = new Thickness(8, 6, 8, 6) };
         root.Children.Add(search);
         var list = new StackPanel();
         root.Children.Add(new ScrollViewer { Content = list, MaxHeight = 420, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
 
-        string Group(DateTime d) => (DateTime.Today - d.Date).TotalDays switch { < 1 => "BUGÜN", < 2 => "DÜN", < 7 => "BU HAFTA", < 31 => "BU AY", _ => "DAHA ESKİ" };
+        string Group(DateTime d) => (DateTime.Today - d.Date).TotalDays switch { < 1 => L.T("BUGÜN"), < 2 => L.T("DÜN"), < 7 => L.T("BU HAFTA"), < 31 => L.T("BU AY"), _ => L.T("DAHA ESKİ") };
 
         void Build()
         {
@@ -1520,12 +1550,12 @@ public partial class MainWindow : Window, IAgentHost
                 var ic = new IconView { Data = (Geometry)FindResource(AgentModes.Icon(c.Mode)), Size = 14 };
                 ic.SetResourceReference(IconView.ForegroundProperty, "Muted");
                 var folder = string.IsNullOrEmpty(c.Folder) ? "" : Path.GetFileName(c.Folder.TrimEnd('\\'));
-                var sub = $"{folder}{(folder.Length > 0 ? " · " : "")}{c.Items.Count(i => i.Kind == "user")} mesaj";
+                var sub = folder + (folder.Length > 0 ? " · " : "") + L.F("{0} mesaj", c.Items.Count(i => i.Kind == "user"));
                 var conv = c;
                 var row = FloatMenu.Row(ic, c.Title, sub, c.Updated.ToString("HH:mm"), c.Id == _conv.Id, () => { popup!.IsOpen = false; LoadConversation(conv); });
 
                 // Silme butonu (hover'da görünür)
-                var del = new Button { Width = 22, Height = 22, ToolTip = "Sil", Opacity = 0, Content = new IconView { Data = (Geometry)FindResource("I.Trash"), Size = 12 } };
+                var del = new Button { Width = 22, Height = 22, ToolTip = L.T("Sil"), Opacity = 0, Content = new IconView { Data = (Geometry)FindResource("I.Trash"), Size = 12 } };
                 del.SetResourceReference(StyleProperty, "Btn.Icon");
                 del.Click += (_, ev) => { ev.Handled = true; ChatHistory.Delete(conv.Id); all.Remove(conv); Build(); };
                 var grid = new Grid();
@@ -1538,7 +1568,7 @@ public partial class MainWindow : Window, IAgentHost
             }
             if (items.Count == 0)
             {
-                var t = new TextBlock { Text = all.Count == 0 ? "Henüz kayıtlı sohbet yok." : "Eşleşen sohbet yok.", FontSize = 12, Margin = new Thickness(10, 8, 10, 8) };
+                var t = new TextBlock { Text = all.Count == 0 ? L.T("Henüz kayıtlı sohbet yok.") : L.T("Eşleşen sohbet yok."), FontSize = 12, Margin = new Thickness(10, 8, 10, 8) };
                 t.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
                 list.Children.Add(t);
             }
@@ -1557,6 +1587,7 @@ public partial class MainWindow : Window, IAgentHost
         SaveConversation();
         _chat.Clear();
         _conv = c;
+        _usage.Reset();
         ChatTitle.Text = c.Title;
         _group = null; _pendingText = null;
         foreach (var s in c.Items) RouteItem(ChatHistory.Restore(s));
@@ -1582,15 +1613,15 @@ public partial class MainWindow : Window, IAgentHost
         try
         {
             if (!t.HadOriginal) { if (File.Exists(path)) File.Delete(path); }
-            else File.WriteAllText(path, t.OriginalContent ?? "");
+            else TextFile.Write(path, t.OriginalContent ?? "", t.OriginalEncoding);
             t.State = ToolState.Reverted;
             t.IsExpanded = false;
             _agent?.AddNote($"The user reverted your change to {RelPath(path)} ({t.Verb}); it is back to its previous state. Re-read it before editing again.");
             OnFileChanged(path);
             if (t.HadOriginal) OpenFile(path);
-            StatusText.Text = "Geri alındı · " + RelPath(path);
+            StatusText.Text = L.T("Geri alındı · ") + RelPath(path);
         }
-        catch (Exception ex) { StatusText.Text = "Geri alınamadı: " + ex.Message; }
+        catch (Exception ex) { StatusText.Text = L.T("Geri alınamadı: ") + ex.Message; }
     }
 
     private void OpenToolFile_Click(object sender, RoutedEventArgs e)
@@ -1659,7 +1690,7 @@ public partial class MainWindow : Window, IAgentHost
             if (exit.Length > 0 && !exit.Contains("[exit code 0]")) AppendTerminal(exit);
         }
         catch (OperationCanceledException) { AppendTerminal("^C"); }
-        catch (Exception ex) { AppendTerminal("Hata: " + ex.Message); }
+        catch (Exception ex) { AppendTerminal(L.T("Hata: ") + ex.Message); }
         finally { _termCts.Dispose(); _termCts = null; RefreshTree(); }
     }
 

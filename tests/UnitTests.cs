@@ -1,0 +1,234 @@
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using ForkCode.Services;
+using Xunit;
+
+namespace ForkCode.Tests;
+
+public sealed class TempDir : IDisposable
+{
+    public string Path { get; } = Directory.CreateTempSubdirectory("forkcode-test-").FullName;
+    public string this[string rel] => System.IO.Path.Combine(Path, rel);
+    public void Dispose()
+    {
+        foreach (var d in Directory.GetDirectories(Path)) if (new DirectoryInfo(d).LinkTarget != null) Directory.Delete(d); // the link, not its target
+        Directory.Delete(Path, true);
+    }
+}
+
+public class ApprovalTests
+{
+    [Theory]
+    [InlineData("run_command")] [InlineData("delete_file")] [InlineData("screenshot")] [InlineData("mouse_click")]
+    [InlineData("type_text")] [InlineData("press_keys")] [InlineData("a_tool_added_later")]
+    public void Anything_that_acts_is_asked_unless_full_auto(string tool)
+    {
+        Assert.True(Approvals.Needed("ask", tool));
+        Assert.True(Approvals.Needed("edits", tool));
+        Assert.True(Approvals.Needed("nonsense", tool));
+        Assert.False(Approvals.Needed("full", tool));
+    }
+
+    [Theory]
+    [InlineData("src/a.cs", false)] [InlineData(".git/hooks/pre-commit", true)] [InlineData("sub\\.GIT\\config", true)]
+    [InlineData(".vscode/tasks.json", true)] [InlineData("settings.json", false)] [InlineData(".env", true)] [InlineData(".gitignore", false)]
+    public void Edits_that_run_code_are_asked(string path, bool asked) => Assert.Equal(asked, Approvals.Needed("edits", "edit_file", path));
+
+    [Theory]
+    [InlineData("README.md", false)] [InlineData(".env", true)] [InlineData("app/.env.local", true)] [InlineData(".env.example", false)]
+    [InlineData("certs/site.PEM", true)] [InlineData("environment.ts", false)]
+    public void Reading_secrets_is_asked(string path, bool asked) => Assert.Equal(asked, Approvals.Needed("edits", "read_file", path));
+
+    [Fact]
+    public void The_default_is_not_full_auto() => Assert.Equal(Approvals.Edits, new AppSettings().Approval);
+}
+
+public class SecretTests
+{
+    [Fact]
+    public void Keys_are_encrypted_in_the_settings_and_come_back()
+    {
+        var s = new AppSettings();
+        s.Providers["openai"] = new ProviderConfig { ApiKey = "test-key-123" };
+        var json = JsonSerializer.Serialize(s);
+        Assert.DoesNotContain("test-key-123", json);
+        Assert.Contains("dpapi:", json);
+        Assert.Equal("test-key-123", JsonSerializer.Deserialize<AppSettings>(json)!.Providers["openai"].ApiKey);
+    }
+
+    [Fact]
+    public void A_plain_key_from_an_older_version_is_read() =>
+        Assert.Equal("old", JsonSerializer.Deserialize<ProviderConfig>("""{"ApiKey":"old"}""")!.ApiKey);
+
+    [Fact]
+    public void A_key_of_another_account_is_dropped() => Assert.Equal("", SecretConverter.Unprotect("dpapi:AAAA"));
+}
+
+public class ToolTests
+{
+    [Theory]
+    [InlineData("..\\x.txt")] [InlineData("C:\\Windows\\win.ini")] [InlineData("a/../../x")] [InlineData("\\\\server\\share\\x")]
+    public void Paths_outside_the_folder_are_refused(string path)
+    {
+        using var t = new TempDir();
+        Assert.Throws<ToolException>(() => new ToolExecutor(t.Path).Resolve(path));
+    }
+
+    [Fact]
+    public void A_junction_does_not_lead_outside()
+    {
+        using var inside = new TempDir();
+        using var outside = new TempDir();
+        File.WriteAllText(outside["secret.txt"], "needle");
+        using (var p = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{inside["link"]}\" \"{outside.Path}\"") { CreateNoWindow = true, RedirectStandardOutput = true })!)
+            p.WaitForExit();
+        Assert.True(File.Exists(inside["link\\secret.txt"]));
+        var x = new ToolExecutor(inside.Path);
+        Assert.Throws<ToolException>(() => x.ReadFile("link/secret.txt", null, null));
+        Assert.Throws<ToolException>(() => x.Resolve("link/new.txt"));
+        Assert.Equal("No matches.", x.Search("needle", null, null));
+    }
+
+    [Fact]
+    public void Search_does_not_show_secrets()
+    {
+        using var t = new TempDir();
+        File.WriteAllText(t[".env"], "TOKEN=abc");
+        File.WriteAllText(t["a.txt"], "TOKEN here");
+        var hits = new ToolExecutor(t.Path).Search("TOKEN", null, null);
+        Assert.Contains("a.txt", hits);
+        Assert.DoesNotContain("abc", hits);
+    }
+
+    [Fact]
+    public void An_edit_keeps_windows_line_endings()
+    {
+        using var t = new TempDir();
+        var x = new ToolExecutor(t.Path);
+        Assert.Equal("a\r\nX\r\nY\r\nc\r\n", x.PreviewEdit("a\r\nb\r\nc\r\n", "b", "X\nY"));
+        Assert.Equal("Q\r\nc\r\n", x.PreviewEdit("a\r\nb\r\nc\r\n", "a\nb", "Q"));
+    }
+
+    [Theory]
+    [InlineData("aa", "a")] [InlineData("abc", "z")] [InlineData("abc", "")]
+    public void An_edit_that_is_not_unique_is_refused(string text, string old)
+    {
+        using var t = new TempDir();
+        Assert.Throws<ToolException>(() => new ToolExecutor(t.Path).PreviewEdit(text, old, "x"));
+    }
+
+    [Fact]
+    public void Long_output_keeps_its_end()
+    {
+        var s = ToolExecutor.TruncateMiddle("START" + new string('x', 50_000) + "error at the end");
+        Assert.StartsWith("START", s);
+        Assert.EndsWith("error at the end", s);
+        Assert.True(s.Length < 17_000);
+        Assert.Equal("short", ToolExecutor.TruncateMiddle("short"));
+    }
+}
+
+public class TextFileTests
+{
+    public static TheoryData<byte[]> Files => new()
+    {
+        Encoding.UTF8.GetBytes("ğüş\r\n"),
+        new byte[] { 0xEF, 0xBB, 0xBF, (byte)'a' },
+        new byte[] { 0xFF, 0xFE, (byte)'a', 0 },
+        new byte[] { (byte)'a', 0xFC, (byte)'b' }, // ü in the Windows code pages, not valid UTF-8
+        Array.Empty<byte>(),
+    };
+
+    [Theory, MemberData(nameof(Files))]
+    public void Reading_and_writing_changes_no_byte(byte[] bytes)
+    {
+        using var t = new TempDir();
+        File.WriteAllBytes(t["f"], bytes);
+        var (text, encoding) = TextFile.Read(t["f"]);
+        TextFile.Write(t["f"], text, encoding);
+        Assert.Equal(bytes, File.ReadAllBytes(t["f"]));
+    }
+
+    [Fact]
+    public void A_character_the_code_page_lacks_is_not_lost()
+    {
+        using var t = new TempDir();
+        TextFile.Write(t["f"], "日本", TextFile.Decode([0xFC]).Encoding);
+        Assert.Equal("日本", TextFile.Read(t["f"]).Text);
+    }
+}
+
+public class UsageTests
+{
+    [Fact]
+    public void Reads_the_shapes_providers_send()
+    {
+        var openrouter = JsonNode.Parse("""{"prompt_tokens":1200,"completion_tokens":30,"cost":0.0042,"prompt_tokens_details":{"cached_tokens":1000}}""");
+        Assert.Equal(new TokenUsage(1200, 1000, 30, 0.0042), TokenUsage.FromOpenAi(openrouter));
+        Assert.Equal(new TokenUsage(10, 4, 1), TokenUsage.FromOpenAi(JsonNode.Parse("""{"prompt_tokens":10,"completion_tokens":1,"prompt_cache_hit_tokens":4,"prompt_tokens_details":null}""")));
+        Assert.Null(TokenUsage.FromOpenAi(null));
+    }
+
+    [Theory]
+    [InlineData(999, "999")] [InlineData(1500, "1.5k")] [InlineData(38_200, "38k")] [InlineData(1_250_000, "1.25M")]
+    public void Shortens_numbers(long n, string s) => Assert.Equal(s, UsageMeter.Short(n));
+
+    [Fact]
+    public void Shows_a_cost_only_when_one_was_reported()
+    {
+        var m = new UsageMeter();
+        m.Add(new(1000, 0, 100));
+        Assert.DoesNotContain("$", m.Label);
+        m.Add(new(2000, 0, 100, 0.05));
+        Assert.Contains("$0.05", m.Label);
+        Assert.Equal(2100, m.Context);
+    }
+}
+
+public class LanguageTests
+{
+    private static string Source([CallerFilePath] string me = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(me)!, "..", "src"));
+
+    private static HashSet<string> Keys()
+    {
+        var keys = new HashSet<string>();
+        foreach (var f in Directory.GetFiles(Source(), "*", SearchOption.AllDirectories).Where(f => !Regex.IsMatch(f, @"\\(bin|obj)\\")))
+        {
+            if (f.EndsWith(".cs"))
+                foreach (Match m in Regex.Matches(File.ReadAllText(f), @"\bL\.[TF]\(""((?:[^""\\]|\\.)*)"""))
+                    keys.Add(m.Groups[1].Value.Replace("\\n", "\n").Replace("\\\"", "\"").Replace("\\\\", "\\"));
+            else if (f.EndsWith(".xaml"))
+                foreach (Match m in Regex.Matches(File.ReadAllText(f), @"\{c:T '((?:[^'\\]|\\.)*)'\}"))
+                    keys.Add(System.Net.WebUtility.HtmlDecode(Regex.Replace(m.Groups[1].Value, @"\\(.)", "$1")));
+        }
+        return keys;
+    }
+
+    public static TheoryData<string> Languages => new(L.Available.Where(l => l != "tr"));
+
+    [Theory, MemberData(nameof(Languages))]
+    public void Every_text_is_translated(string language)
+    {
+        var map = L.Load(language);
+        var keys = Keys();
+        Assert.True(keys.Count > 250);
+        Assert.Empty(keys.Where(k => !map.ContainsKey(k)));
+        Assert.Empty(map.Keys.Where(k => !keys.Contains(k)));
+    }
+
+    [Theory, MemberData(nameof(Languages))]
+    public void Placeholders_and_edges_match(string language)
+    {
+        foreach (var (k, v) in L.Load(language))
+        {
+            string[] Holes(string s) => Regex.Matches(s, @"\{\d\}").Select(m => m.Value).Order().ToArray();
+            Assert.Equal(Holes(k), Holes(v));
+            Assert.Equal(k.EndsWith(' '), v.EndsWith(' '));
+        }
+    }
+}

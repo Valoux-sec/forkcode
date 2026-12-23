@@ -5,7 +5,7 @@ public sealed record RouteTier(string Id, string Name, string Description);
 /// <summary>Bir tur için seçilen model + effort.</summary>
 public sealed record RouteDecision(string Tier, string Model, string Effort, bool Auto)
 {
-    public string Label => (Auto ? "Otomatik · " : "") + ModelCatalog.Display(Model) + (Effort.Length > 0 ? " · " + ModelCatalog.EffortName(Effort) : "");
+    public string Label => (Auto ? L.T("Otomatik · ") : "") + ModelCatalog.Display(Model) + (Effort.Length > 0 ? " · " + ModelCatalog.EffortName(Effort) : "");
 }
 
 /// <summary>
@@ -19,11 +19,11 @@ public static class Router
 {
     public static readonly RouteTier[] Tiers =
     [
-        new("auto", "Otomatik", "İsteğe göre model ve effort seçer"),
-        new("fast", "Hızlı", "Kısa sorular, küçük düzenlemeler"),
-        new("balanced", "Dengeli", "Günlük kodlama işleri"),
-        new("power", "Güçlü", "Zor hatalar, büyük değişiklikler"),
-        new("max", "Maksimum", "En yetenekli model, en yüksek maliyet"),
+        new("auto", L.T("Otomatik"), L.T("İsteğe göre model ve effort seçer")),
+        new("fast", L.T("Hızlı"), L.T("Kısa sorular, küçük düzenlemeler")),
+        new("balanced", L.T("Dengeli"), L.T("Günlük kodlama işleri")),
+        new("power", L.T("Güçlü"), L.T("Zor hatalar, büyük değişiklikler")),
+        new("max", L.T("Maksimum"), L.T("En yetenekli model, en yüksek maliyet")),
     ];
 
     private static readonly string[] Order = ["fast", "balanced", "power", "max"];

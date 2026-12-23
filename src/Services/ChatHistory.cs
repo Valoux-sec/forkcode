@@ -27,7 +27,7 @@ public sealed class StoredItem
 public sealed class Conversation
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
-    public string Title { get; set; } = "Yeni sohbet";
+    public string Title { get; set; } = L.T("Yeni sohbet");
     public string Folder { get; set; } = "";
     public string? Model { get; set; }
     public string Mode { get; set; } = "agent";

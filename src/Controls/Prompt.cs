@@ -1,3 +1,4 @@
+using ForkCode.Services;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -11,8 +12,8 @@ public static class Prompt
     {
         var res = Application.Current.Resources;
         var box = new TextBox { Text = initial, Margin = new Thickness(0, 10, 0, hint is null ? 16 : 6), FontFamily = (FontFamily)res["MonoFont"], FontSize = 12.5 };
-        var ok = new Button { Content = "Tamam", Style = (Style)res["Btn.Primary"], Padding = new Thickness(14, 6, 14, 6), IsDefault = true };
-        var cancel = new Button { Content = "Vazgeç", Style = (Style)res["Btn.Outline"], Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 8, 0), IsCancel = true };
+        var ok = new Button { Content = L.T("Tamam"), Style = (Style)res["Btn.Primary"], Padding = new Thickness(14, 6, 14, 6), IsDefault = true };
+        var cancel = new Button { Content = L.T("Vazgeç"), Style = (Style)res["Btn.Outline"], Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 8, 0), IsCancel = true };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         buttons.Children.Add(cancel);
         buttons.Children.Add(ok);

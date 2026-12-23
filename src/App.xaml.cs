@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using ForkCode.Controls;
 using ForkCode.Services;
 using ForkCode.Themes;
@@ -19,6 +19,7 @@ public partial class App : Application
         }
 
         var settings = AppSettings.Instance;
+        L.Init(settings.Language);
         ThemeManager.Apply(settings.Theme);
         Anim.Enabled = settings.Animations;
         SmoothScroll.Register();

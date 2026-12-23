@@ -1,0 +1,65 @@
+name: CI
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet test tests -c Release --logger "console;verbosity=normal"
+
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet publish src -c Release -r win-${{ matrix.arch }} --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o out/ForkCode
+      - run: Copy-Item LICENSE, README.md out/ForkCode
+      - run: Compress-Archive out/ForkCode ForkCode-win-${{ matrix.arch }}.zip
+      - name: Start the packaged program and take pictures
+        if: matrix.arch == 'x64'
+        run: ./tests/pictures.ps1 out/ForkCode/ForkCode.exe pictures
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ForkCode-win-${{ matrix.arch }}
+          path: ForkCode-win-${{ matrix.arch }}.zip
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.arch == 'x64'
+        with:
+          name: pictures
+          path: pictures
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ForkCode-win-*
+          merge-multiple: true
+      - run: sha256sum ForkCode-win-*.zip > SHA256SUMS.txt
+      - run: |
+          awk '/^## /{n++} n==1' CHANGELOG.md | tail -n +2 > notes.md
+          gh release create "$GITHUB_REF_NAME" ForkCode-win-*.zip SHA256SUMS.txt --title "ForkCode ${GITHUB_REF_NAME#v}" --notes-file notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}

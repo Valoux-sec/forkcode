@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ForkCode.Models;
@@ -25,6 +25,9 @@ public sealed class AppSettings : ObservableObject
     public bool OpenLastFolder { get => _openLast; set => S(ref _openLast, value); }
     private string _lastFolder = "";
     public string LastFolder { get => _lastFolder; set => S(ref _lastFolder, value); }
+    private string _language = "auto";
+    /// <summary>auto | tr | en ... (Languages/ klasöründeki dosyalar). Yeniden başlatınca uygulanır.</summary>
+    public string Language { get => _language; set => S(ref _language, value); }
     private bool _confirmClose = true;
     public bool ConfirmUnsavedOnClose { get => _confirmClose; set => S(ref _confirmClose, value); }
 
@@ -80,6 +83,7 @@ public sealed class AppSettings : ObservableObject
 
     // ---------------- Agent
     private string _apiKey = "";
+    [JsonConverter(typeof(SecretConverter))]
     public string ApiKey { get => _apiKey; set => S(ref _apiKey, value); }
     /// <summary>auto | fast | balanced | power | max</summary>
     private string _router = "power";
@@ -101,10 +105,9 @@ public sealed class AppSettings : ObservableObject
     public bool LimitSteps { get => _limitSteps; set => S(ref _limitSteps, value); }
     private int _maxSteps = 60;
     public int MaxSteps { get => _maxSteps; set => S(ref _maxSteps, value <= 0 ? 0 : Math.Clamp(value, 5, 300)); }
-    private bool _autoApply = true;
-    public bool AutoApplyEdits { get => _autoApply; set => S(ref _autoApply, value); }
-    private bool _autoRun;
-    public bool AutoRunCommands { get => _autoRun; set => S(ref _autoRun, value); }
+    private string _approval = Approvals.Edits;
+    /// <summary>ask | edits | full: agent neyi sormadan yapabilir.</summary>
+    public string Approval { get => _approval; set => S(ref _approval, Approvals.Normalize(value)); }
     private string _instructions = "";
     public string CustomInstructions { get => _instructions; set => S(ref _instructions, value); }
     private bool _projectRules = true;

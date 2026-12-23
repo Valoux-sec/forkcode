@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -18,8 +18,9 @@ public interface IAgentHost
     void AddItem(ChatItem item);
     void OnFileChanged(string fullPath);
     void AppendTerminal(string line);
-    bool AutoApplyEdits { get; }
-    bool AutoRunCommands { get; }
+    /// <summary>One of <see cref="Approvals"/>: ask | edits | full.</summary>
+    string Approval { get; }
+    void OnUsage(TokenUsage usage);
 }
 
 /// <summary>Agent modu: agent = her şeyi yapar, plan = sadece okur ve plan yazar, write = araçsız sohbet.</summary>
@@ -27,9 +28,9 @@ public static class AgentModes
 {
     public static readonly (string Id, string Name, string Icon, string Description)[] All =
     [
-        ("agent", "Agent", "I.Sparkle", "Kodu okur, düzenler, komut çalıştırır"),
-        ("plan", "Plan", "I.ListTodo", "Sadece okur, adım adım plan çıkarır"),
-        ("write", "Yazı", "I.Message", "Araç kullanmaz, sadece konuşur"),
+        ("agent", "Agent", "I.Sparkle", L.T("Kodu okur, düzenler, komut çalıştırır")),
+        ("plan", "Plan", "I.ListTodo", L.T("Sadece okur, adım adım plan çıkarır")),
+        ("write", L.T("Yazı"), "I.Message", L.T("Araç kullanmaz, sadece konuşur")),
     ];
 
     public static string Name(string id) => All.FirstOrDefault(m => m.Id == id).Name ?? "Agent";
@@ -51,6 +52,8 @@ public sealed class AgentService
     private readonly List<string> _pendingNotes = [];
     private IReadOnlyList<ImageInput>? _images;
     private readonly ToolExecutor _tools;
+    /// <summary>stream_options kabul etmeyen adresler.</summary>
+    private readonly HashSet<string> _noUsage = [];
     private readonly AppSettings _settings;
     private static readonly List<ToolUnion> ToolDefs = ToolExecutor.Definitions();
     private static readonly HttpClient StreamHttp = new() { Timeout = Timeout.InfiniteTimeSpan };
@@ -121,6 +124,7 @@ public sealed class AgentService
             - Change code with edit_file (exact, unique replacements) or write_file (new files / full rewrites).
             - Verify when practical (build, tests) with run_command.
             - All paths are relative to the workspace root.
+            - The user may be asked before a tool runs and can say no. Do not try to reach the same result another way after a no.
             - The user sees every tool call and every diff in the UI, so do not paste file contents back into chat.
             - Keep replies short and concrete. Use Markdown (code blocks with a language tag) when it helps.
             - Reply in the language the user writes in.
@@ -264,6 +268,7 @@ public sealed class AgentService
             var blocks = new SortedDictionary<long, BlockAcc>();
             string stop = "";
             string refusalInfo = "";
+            long inTokens = 0, cached = 0, outTokens = 0;
 
             try
             {
@@ -281,7 +286,13 @@ public sealed class AgentService
 
                 await foreach (RawMessageStreamEvent ev in client.Messages.CreateStreaming(parameters, ct))
                 {
-                    if (ev.TryPickContentBlockStart(out var start))
+                    if (ev.TryPickStart(out var begin))
+                    {
+                        var u = begin.Message.Usage;
+                        cached = u.CacheReadInputTokens ?? 0;
+                        inTokens = u.InputTokens + cached + (u.CacheCreationInputTokens ?? 0);
+                    }
+                    else if (ev.TryPickContentBlockStart(out var start))
                     {
                         var acc = new BlockAcc();
                         var cb = start.ContentBlock;
@@ -350,6 +361,7 @@ public sealed class AgentService
                     }
                     else if (ev.TryPickDelta(out var md))
                     {
+                        outTokens = md.Usage.OutputTokens;
                         if (md.Delta.StopReason is { } sr) stop = sr.ToString() ?? "";
                         if (md.Delta.StopDetails is { } det) refusalInfo = $" ({det.Category}: {det.Explanation})";
                     }
@@ -364,7 +376,7 @@ public sealed class AgentService
             catch (AnthropicApiException ex)
             {
                 MarkAbandoned(blocks.Values);
-                host.AddItem(new NoticeChatItem { IsError = true, Text = "API hatası: " + ex.Message });
+                host.AddItem(new NoticeChatItem { IsError = true, Text = L.T("API hatası: ") + ex.Message });
                 return;
             }
             catch (OperationCanceledException)
@@ -373,6 +385,7 @@ public sealed class AgentService
                 throw;
             }
 
+            if (inTokens > 0) host.OnUsage(new TokenUsage(inTokens, cached, outTokens));
             foreach (var b in blocks.Values) if (b.ThinkItem != null) b.ThinkItem.IsActive = false;
             foreach (var b in blocks.Values) if (b.Type == "text" && b.Text.Length > 0) reply.Append(b.Text).Append("\n\n");
             stop = stop.ToLowerInvariant();
@@ -381,7 +394,7 @@ public sealed class AgentService
             if (stop.Contains("refusal"))
             {
                 MarkAbandoned(blocks.Values);
-                host.AddItem(new NoticeChatItem { IsError = true, Text = "Model bu isteği reddetti" + refusalInfo });
+                host.AddItem(new NoticeChatItem { IsError = true, Text = L.T("Model bu isteği reddetti") + refusalInfo });
                 return;
             }
 
@@ -419,7 +432,7 @@ public sealed class AgentService
             {
                 if (assistantContent.Count > 0) _history.Add(new AssistantMessageParam { Content = assistantContent });
                 if (stop.Contains("max_tokens"))
-                    host.AddItem(new NoticeChatItem { IsError = true, Text = "Yanıt max_tokens sınırında kesildi. 'devam et' yazabilirsin." });
+                    host.AddItem(new NoticeChatItem { IsError = true, Text = L.T("Yanıt max_tokens sınırında kesildi. 'devam et' yazabilirsin.") });
                 return;
             }
 
@@ -451,7 +464,7 @@ public sealed class AgentService
             if (cancelled) throw new OperationCanceledException(ct);
         }
 
-        host.AddItem(new NoticeChatItem { IsError = true, Text = $"{maxSteps} adım sınırına ulaşıldı, durduruldu. Ayarlar > Agent'tan artırabilir ya da 'devam et' yazabilirsin." });
+        host.AddItem(new NoticeChatItem { IsError = true, Text = L.F("{0} adım sınırına ulaşıldı, durduruldu. Ayarlar > Agent'tan artırabilir ya da 'devam et' yazabilirsin.", maxSteps) });
     }
 
     // =====================================================================================
@@ -495,7 +508,7 @@ public sealed class AgentService
             _oaiHistory.Add(new JsonObject { ["role"] = "user", ["content"] = parts });
         }
 
-        var url =Providers.BaseUrl(_settings, provider) + "/chat/completions";
+        var url = Providers.BaseUrl(_settings, provider) + "/chat/completions";
         var key = Providers.Key(_settings, provider);
         var system = BuildSystemPrompt(mode);
         var tools = ToolExecutor.OpenAiDefinitions();
@@ -516,6 +529,8 @@ public sealed class AgentService
                 ["tools"] = tools.DeepClone(),
                 ["tool_choice"] = mode == "write" ? "none" : "auto",
             };
+            if (!_noUsage.Contains(url)) body["stream_options"] = new JsonObject { ["include_usage"] = true };
+            if (provider.Id == "openrouter") body["usage"] = new JsonObject { ["include"] = true };
             // Düşünme seviyesi sadece model destekliyorsa (effort boş değilse) gönderilir
             if (effort.Length > 0)
             {
@@ -529,6 +544,7 @@ public sealed class AgentService
             ThinkingChatItem? thinkItem = null;
             var calls = new SortedDictionary<int, CallAcc>();
             string finish = "";
+            TokenUsage? usage = null;
 
             try
             {
@@ -544,14 +560,16 @@ public sealed class AgentService
                 if (!res.IsSuccessStatusCode)
                 {
                     var err = await res.Content.ReadAsStringAsync(ct);
+                    // stream_options tanımayan sunucu: token sayısı olmadan devam
+                    if ((int)res.StatusCode is 400 or 422 && err.Contains("stream_options") && _noUsage.Add(url)) { step--; continue; }
                     // Model resim almıyorsa resimleri çıkarıp bir kez daha dene
                     if ((int)res.StatusCode is 400 or 415 or 422 && err.Contains("image", StringComparison.OrdinalIgnoreCase) && StripOaiImages())
                     {
-                        host.AddItem(new NoticeChatItem { Text = "Bu model resim desteklemiyor; resimler çıkarılıp sadece metin gönderildi. Resim için görsel destekli bir model seç." });
+                        host.AddItem(new NoticeChatItem { Text = L.T("Bu model resim desteklemiyor; resimler çıkarılıp sadece metin gönderildi. Resim için görsel destekli bir model seç.") });
                         step--;
                         continue;
                     }
-                    host.AddItem(new NoticeChatItem { IsError = true, Text = $"{provider.Name} hatası ({(int)res.StatusCode}): {ErrorText(err)}" });
+                    host.AddItem(new NoticeChatItem { IsError = true, Text = L.F("{0} hatası ({1}): {2}", provider.Name, (int)res.StatusCode, ErrorText(err)) });
                     return;
                 }
 
@@ -568,11 +586,12 @@ public sealed class AgentService
                     try { node = JsonNode.Parse(payload); } catch (JsonException) { continue; }
                     if (node?["error"] is { } errNode)
                     {
-                        host.AddItem(new NoticeChatItem { IsError = true, Text = $"{provider.Name} hatası: {errNode["message"]?.ToString() ?? errNode.ToJsonString()}" });
+                        host.AddItem(new NoticeChatItem { IsError = true, Text = L.F("{0} hatası: {1}", provider.Name, errNode["message"]?.ToString() ?? errNode.ToJsonString()) });
                         MarkAbandoned(calls.Values);
                         if (thinkItem != null) thinkItem.IsActive = false;
                         return;
                     }
+                    usage = TokenUsage.FromOpenAi(node?["usage"]) ?? usage;
                     if (node?["choices"] is not JsonArray choices || choices.Count == 0) continue;
                     var choice = choices[0]!;
                     if (choice["finish_reason"] is JsonValue fr && fr.TryGetValue<string>(out var f) && f != null) finish = f;
@@ -630,7 +649,7 @@ public sealed class AgentService
             {
                 MarkAbandoned(calls.Values);
                 if (thinkItem != null) thinkItem.IsActive = false;
-                host.AddItem(new NoticeChatItem { IsError = true, Text = $"{provider.Name} bağlantı hatası: {ex.Message}" });
+                host.AddItem(new NoticeChatItem { IsError = true, Text = L.F("{0} bağlantı hatası: {1}", provider.Name, ex.Message) });
                 return;
             }
             catch (OperationCanceledException)
@@ -640,6 +659,7 @@ public sealed class AgentService
                 throw;
             }
 
+            if (usage is { Input: > 0 }) host.OnUsage(usage);
             if (thinkItem != null) thinkItem.IsActive = false;
             if (text.Length > 0) reply.Append(text).Append("\n\n");
 
@@ -647,8 +667,8 @@ public sealed class AgentService
             if (calls.Count == 0)
             {
                 if (text.Length > 0) _oaiHistory.Add(assistant);
-                if (finish == "length") host.AddItem(new NoticeChatItem { IsError = true, Text = "Yanıt uzunluk sınırında kesildi. 'devam et' yazabilirsin." });
-                else if (text.Length == 0) host.AddItem(new NoticeChatItem { Text = "Model boş yanıt döndü." });
+                if (finish == "length") host.AddItem(new NoticeChatItem { IsError = true, Text = L.T("Yanıt uzunluk sınırında kesildi. 'devam et' yazabilirsin.") });
+                else if (text.Length == 0) host.AddItem(new NoticeChatItem { Text = L.T("Model boş yanıt döndü.") });
                 return;
             }
 
@@ -695,7 +715,7 @@ public sealed class AgentService
             if (cancelled) throw new OperationCanceledException(ct);
         }
 
-        host.AddItem(new NoticeChatItem { IsError = true, Text = $"{maxSteps} adım sınırına ulaşıldı, durduruldu. 'devam et' yazabilirsin." });
+        host.AddItem(new NoticeChatItem { IsError = true, Text = L.F("{0} adım sınırına ulaşıldı, durduruldu. Ayarlar > Agent'tan artırabilir ya da 'devam et' yazabilirsin.", maxSteps) });
     }
 
     private static string? Str(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
@@ -726,19 +746,19 @@ public sealed class AgentService
         if (truncated)
         {
             item.State = ToolState.Failed;
-            item.Output = "Yanıt sınırda kesildi, araç çalıştırılmadı.";
+            item.Output = L.T("Yanıt sınırda kesildi, araç çalıştırılmadı.");
             return ("Your output hit the token limit before this tool input was complete, so it was not run. Split the work into smaller steps (e.g. several edit_file calls instead of one huge write_file).", true, false);
         }
         if (input is null)
         {
             item.State = ToolState.Failed;
-            item.Output = "Geçersiz JSON girdisi";
+            item.Output = L.T("Geçersiz JSON girdisi");
             return (JsonSerializer.Serialize(new Dictionary<string, string> { ["INVALID_JSON"] = raw }), true, false);
         }
         if (mode != "agent" && (mode == "write" || !ToolExecutor.ReadOnlyTools.Contains(item.ToolName)))
         {
             item.State = ToolState.Denied;
-            item.Output = $"{AgentModes.Name(mode)} modunda bu araç kapalı.";
+            item.Output = L.F("{0} modunda bu araç kapalı.", AgentModes.Name(mode));
             return ($"The tool '{item.ToolName}' is not available in {mode} mode. Do not modify files or run commands; " +
                     (mode == "plan" ? "describe the change in your plan instead." : "answer in text instead."), true, false);
         }
@@ -789,7 +809,7 @@ public sealed class AgentService
             int lines = 1;
             for (int i = c.Index + c.Length; i < json.Length - 1; i++)
                 if (json[i] == '\\' && json[i + 1] == 'n') lines++;
-            item.Verb = item.ToolName == "write_file" ? $"Yazıyor · {lines} satır" : $"Düzenliyor · {lines} satır";
+            item.Verb = item.ToolName == "write_file" ? L.F("Yazıyor · {0} satır", lines) : L.F("Düzenliyor · {0} satır", lines);
         }
     }
 
@@ -797,25 +817,24 @@ public sealed class AgentService
     {
         try
         {
-            bool needsApproval = item.ToolName switch
-            {
-                "write_file" or "edit_file" => !host.AutoApplyEdits,
-                "run_command" or "delete_file" => !host.AutoRunCommands,
-                _ => false
-            };
+            string? rel = item.ToolName is "read_file" or "write_file" or "edit_file" or "delete_file"
+                ? _tools.Rel(_tools.Resolve(ToolExecutor.Require(input, "path"))) : null;
+            bool needsApproval = Approvals.Needed(host.Approval, item.ToolName, rel);
 
             // Onaydan önce diff'i göster ki kullanıcı neyi onayladığını görsün
             string? path = null, before = null, after = null;
+            System.Text.Encoding? encoding = null;
             if (item.ToolName is "write_file" or "edit_file" or "delete_file")
             {
                 path = _tools.Resolve(ToolExecutor.Require(input, "path"));
                 item.FullPath = path;
                 item.HadOriginal = File.Exists(path);
-                before = item.HadOriginal ? File.ReadAllText(path) : null;
+                if (item.HadOriginal) (before, encoding) = TextFile.Read(path);
+                item.OriginalEncoding = encoding;
                 item.OriginalContent = before;
                 after = item.ToolName switch
                 {
-                    "write_file" => ToolExecutor.Require(input, "content"),
+                    "write_file" => TextFile.MatchLineEndings(ToolExecutor.Require(input, "content"), before),
                     "edit_file" => _tools.PreviewEdit(before ?? throw new ToolException($"File not found: {Rel(path)}"),
                                      ToolExecutor.Require(input, "old_string"), ToolExecutor.Require(input, "new_string")),
                     _ => ""
@@ -827,12 +846,26 @@ public sealed class AgentService
                 item.IsExpanded = _settings.AutoExpandEdits;
             }
 
+            // Tek satırlık özet uzun komutu keser; neyi onayladığı eksiksiz görünsün
+            var full = needsApproval ? item.ToolName switch
+            {
+                "run_command" => ToolExecutor.GetStr(input, "command"),
+                "type_text" => ToolExecutor.GetStr(input, "text"),
+                "press_keys" => ToolExecutor.GetStr(input, "keys"),
+                "focus_window" => ToolExecutor.GetStr(input, "app"),
+                "screenshot" => ToolExecutor.GetStr(input, "app") is { Length: > 0 } a ? a : L.T("tam ekran"),
+                "mouse_click" or "scroll" => string.Join(", ", input.Select(p => $"{p.Key}: {p.Value}")),
+                _ => null,
+            } : null;
+            if (full != null) { item.Output = full; item.IsExpanded = true; }
+
             if (needsApproval && !await item.RequestApprovalAsync(ct))
             {
                 item.State = ToolState.Denied;
                 return ("The user rejected this action. Ask them how to proceed or try another approach.", true);
             }
 
+            if (full != null) { item.Output = ""; item.IsExpanded = false; }
             item.State = ToolState.Running;
             string result;
             switch (item.ToolName)
@@ -846,7 +879,7 @@ public sealed class AgentService
                 case "write_file":
                 case "edit_file":
                     Directory.CreateDirectory(Path.GetDirectoryName(path!)!);
-                    File.WriteAllText(path!, after!);
+                    TextFile.Write(path!, after!, encoding);
                     result = $"{(item.ToolName == "write_file" ? (item.HadOriginal ? "Overwrote" : "Created") : "Edited")} {Rel(path!)} (+{item.Added} -{item.Removed} lines).";
                     host.OnFileChanged(path!);
                     break;
@@ -875,11 +908,11 @@ public sealed class AgentService
                 case "screenshot":
                 {
                     var app = ToolExecutor.GetStr(input, "app");
-                    item.Detail = string.IsNullOrWhiteSpace(app) ? "tam ekran" : app!;
+                    item.Detail = string.IsNullOrWhiteSpace(app) ? L.T("tam ekran") : app!;
                     var shot = await Task.Run(() => ComputerUse.Screenshot(app), ct);
                     item.ImagePng = shot.Jpeg;
                     item.Image = shot.Preview;
-                    item.Verb = "Ekran görüntüsü aldı";
+                    item.Verb = L.T("Ekran görüntüsü aldı");
                     result = shot.Description;
                     break;
                 }
@@ -906,7 +939,7 @@ public sealed class AgentService
                     int x = ToolExecutor.RequireInt(input, "x"), y = ToolExecutor.RequireInt(input, "y");
                     var btn = ToolExecutor.GetStr(input, "button") ?? "left";
                     bool dbl = ToolExecutor.GetBool(input, "double_click");
-                    item.Detail = $"{x}, {y}" + (btn != "left" ? $" · {btn}" : "") + (dbl ? " · çift" : "");
+                    item.Detail = $"{x}, {y}" + (btn != "left" ? $" · {btn}" : "") + (dbl ? L.T(" · çift") : "");
                     result = await Task.Run(() => ComputerUse.Click(x, y, btn, dbl), ct);
                     break;
                 }
@@ -940,10 +973,10 @@ public sealed class AgentService
             if (item.Kind != ToolKind.Edit && item.ToolName != "screenshot") item.Output = result;
             item.Verb = item.ToolName switch
             {
-                "write_file" => item.HadOriginal ? "Yeniden yazdı" : "Oluşturdu",
-                "edit_file" => "Düzenledi",
-                "delete_file" => "Sildi",
-                "run_command" => "Çalıştırdı",
+                "write_file" => item.HadOriginal ? L.T("Yeniden yazdı") : L.T("Oluşturdu"),
+                "edit_file" => L.T("Düzenledi"),
+                "delete_file" => L.T("Sildi"),
+                "run_command" => L.T("Çalıştırdı"),
                 _ => item.Verb
             };
             item.State = ToolState.Done;
@@ -952,7 +985,7 @@ public sealed class AgentService
         catch (OperationCanceledException)
         {
             item.State = ToolState.Failed;
-            item.Output = "İptal edildi.";
+            item.Output = L.T("İptal edildi.");
             return ("Cancelled by user.", true);
         }
         catch (Exception ex) when (ex is ToolException or IOException or UnauthorizedAccessException)
@@ -968,21 +1001,21 @@ public sealed class AgentService
 
     private static ToolChatItem Describe(string id, string name) => name switch
     {
-        "list_dir" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.List, Verb = "Listeledi" },
-        "read_file" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Read, Verb = "Okudu" },
-        "write_file" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Edit, Verb = "Yazıyor" },
-        "edit_file" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Edit, Verb = "Düzenliyor" },
-        "delete_file" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Edit, Verb = "Siliyor" },
-        "search" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Search, Verb = "Aradı" },
-        "run_command" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Command, Verb = "Çalıştırıyor" },
-        "screenshot" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Screen, Verb = "Ekrana bakıyor" },
-        "list_windows" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Screen, Verb = "Pencereleri listeledi" },
-        "focus_window" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Screen, Verb = "Öne getirdi" },
-        "mouse_click" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Screen, Verb = "Tıkladı" },
-        "type_text" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Screen, Verb = "Yazdı" },
-        "press_keys" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Screen, Verb = "Tuşa bastı" },
-        "scroll" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Screen, Verb = "Kaydırdı" },
-        "notify_user" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Other, Verb = "Bildirdi" },
+        "list_dir" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.List, Verb = L.T("Listeledi") },
+        "read_file" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Read, Verb = L.T("Okudu") },
+        "write_file" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Edit, Verb = L.T("Yazıyor") },
+        "edit_file" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Edit, Verb = L.T("Düzenliyor") },
+        "delete_file" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Edit, Verb = L.T("Siliyor") },
+        "search" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Search, Verb = L.T("Aradı") },
+        "run_command" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Command, Verb = L.T("Çalıştırıyor") },
+        "screenshot" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Screen, Verb = L.T("Ekrana bakıyor") },
+        "list_windows" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Screen, Verb = L.T("Pencereleri listeledi") },
+        "focus_window" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Screen, Verb = L.T("Öne getirdi") },
+        "mouse_click" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Screen, Verb = L.T("Tıkladı") },
+        "type_text" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Screen, Verb = L.T("Yazdı") },
+        "press_keys" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Screen, Verb = L.T("Tuşa bastı") },
+        "scroll" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Screen, Verb = L.T("Kaydırdı") },
+        "notify_user" => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Other, Verb = L.T("Bildirdi") },
         _ => new() { ToolUseId = id, ToolName = name, Kind = ToolKind.Other, Verb = name },
     };
 }

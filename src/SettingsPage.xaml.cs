@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Windows;
@@ -27,20 +27,20 @@ public partial class SettingsPage : UserControl
 
     public static readonly KeyInfo[] Shortcuts =
     [
-        new("Dosyaya git", ["Ctrl", "P"]),
-        new("Projede ara", ["Ctrl", "Shift", "F"]),
-        new("Dosyada bul / değiştir", ["Ctrl", "F"]), new("Değiştir", ["Ctrl", "H"]),
-        new("Satıra git", ["Ctrl", "G"]),
-        new("Kaydet", ["Ctrl", "S"]), new("Tümünü kaydet", ["Ctrl", "Shift", "S"]),
-        new("Sekmeyi kapat", ["Ctrl", "W"]), new("Sonraki / önceki sekme", ["Ctrl", "Tab"]),
-        new("Yorum satırı yap / kaldır", ["Ctrl", "/"]),
-        new("Satırı taşı", ["Alt", "Yukarı/Aşağı"]), new("Satırı kopyala", ["Shift", "Alt", "Yukarı/Aşağı"]),
-        new("Satırı sil", ["Ctrl", "Shift", "K"]), new("Alta yeni satır", ["Ctrl", "Enter"]),
-        new("Yazıyı büyüt / küçült", ["Ctrl", "+ / -"]),
-        new("Agent'a yaz", ["Ctrl", "L"]), new("Agent panelini aç/kapat", ["Ctrl", "I"]),
-        new("Kenar çubuğu", ["Ctrl", "B"]), new("Terminal", ["Ctrl", "J"]),
-        new("Klasör aç", ["Ctrl", "O"]), new("Yeni dosya", ["Ctrl", "N"]),
-        new("Ayarlar", ["Ctrl", ","]),
+        new(L.T("Dosyaya git"), ["Ctrl", "P"]),
+        new(L.T("Projede ara"), ["Ctrl", "Shift", "F"]),
+        new(L.T("Dosyada bul / değiştir"), ["Ctrl", "F"]), new(L.T("Değiştir"), ["Ctrl", "H"]),
+        new(L.T("Satıra git"), ["Ctrl", "G"]),
+        new(L.T("Kaydet"), ["Ctrl", "S"]), new(L.T("Tümünü kaydet"), ["Ctrl", "Shift", "S"]),
+        new(L.T("Sekmeyi kapat"), ["Ctrl", "W"]), new(L.T("Sonraki / önceki sekme"), ["Ctrl", "Tab"]),
+        new(L.T("Yorum satırı yap / kaldır"), ["Ctrl", "/"]),
+        new(L.T("Satırı taşı"), ["Alt", L.T("Yukarı/Aşağı")]), new(L.T("Satırı kopyala"), ["Shift", "Alt", L.T("Yukarı/Aşağı")]),
+        new(L.T("Satırı sil"), ["Ctrl", "Shift", "K"]), new(L.T("Alta yeni satır"), ["Ctrl", "Enter"]),
+        new(L.T("Yazıyı büyüt / küçült"), ["Ctrl", "+ / -"]),
+        new(L.T("Agent'a yaz"), ["Ctrl", "L"]), new(L.T("Agent panelini aç/kapat"), ["Ctrl", "I"]),
+        new(L.T("Kenar çubuğu"), ["Ctrl", "B"]), new("Terminal", ["Ctrl", "J"]),
+        new(L.T("Klasör aç"), ["Ctrl", "O"]), new(L.T("Yeni dosya"), ["Ctrl", "N"]),
+        new(L.T("Ayarlar"), ["Ctrl", ","]),
     ];
 
     public SettingsPage(AppSettings settings, Action<string> openFile, Func<string?> root)
@@ -49,6 +49,8 @@ public partial class SettingsPage : UserControl
         _s = settings;
         _openFile = openFile;
         _root = root;
+        LanguageCombo.ItemsSource = new[] { new ComboBoxItem { Content = L.T("Otomatik"), Tag = "auto" } }
+            .Concat(L.Available.Select(l => new ComboBoxItem { Content = System.Globalization.CultureInfo.GetCultureInfo(l).NativeName, Tag = l })).ToList();
         DataContext = settings;
         _pages = [PageGeneral, PageAppearance, PageEditor, PageAgent, PageProviders, PageRouter, PageInstructions, PageTerminal, PageKeys, PageAbout];
         _current = PageGeneral;
@@ -58,7 +60,7 @@ public partial class SettingsPage : UserControl
         FillModelPicks();
         BuildProviders();
         KeyList.ItemsSource = Shortcuts;
-        PathText.Text = "Ayarlar otomatik kaydedilir:\n" + AppSettings.FilePath;
+        PathText.Text = L.T("Ayarlar otomatik kaydedilir:") + "\n" + AppSettings.FilePath;
         FillAbout();
         UpdateModelSource();
         _ = LoadFontsAsync();
@@ -259,7 +261,7 @@ public partial class SettingsPage : UserControl
     private void ModelPick_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string prop } b) return;
-        ModelPicker.Open(b, _s, PlacementMode.Bottom, router: false, GetModel(prop), r => SetModel(prop, r), () => ShowSection("Sağlayıcılar"));
+        ModelPicker.Open(b, _s, PlacementMode.Bottom, router: false, GetModel(prop), r => SetModel(prop, r), () => ShowSection(L.T("Sağlayıcılar")));
     }
 
     private void OnCatalogChanged() => Dispatcher.BeginInvoke(() => { FillModelPicks(); UpdateModelSource(); UpdateProviderStatus(); });
@@ -267,12 +269,12 @@ public partial class SettingsPage : UserControl
     private void UpdateModelSource()
     {
         int n = ModelCatalog.Models.Count, prov = ModelCatalog.Models.Select(m => m.Provider).Distinct().Count();
-        ModelSource.Text = $"{n} model, {prov} sağlayıcı. Daha fazlası için Sağlayıcılar'dan key ekle.";
+        ModelSource.Text = L.F("{0} model, {1} sağlayıcı. Daha fazlası için Sağlayıcılar'dan key ekle.", n, prov);
     }
 
     private async void RefreshAll_Click(object sender, RoutedEventArgs e)
     {
-        ModelSource.Text = "Model listeleri çekiliyor…";
+        ModelSource.Text = L.T("Model listeleri çekiliyor…");
         await ModelCatalog.RefreshAsync(_s);
     }
 
@@ -311,7 +313,7 @@ public partial class SettingsPage : UserControl
             var cIcon = new IconView { Data = (Geometry)FindResource("I.Refresh"), Size = 13, Margin = new Thickness(0, 0, 6, 0) };
             var cText = new StackPanel { Orientation = Orientation.Horizontal };
             cText.Children.Add(cIcon);
-            cText.Children.Add(new TextBlock { Text = "Bağlan" });
+            cText.Children.Add(new TextBlock { Text = L.T("Bağlan") });
             connect.Content = cText;
             DockPanel.SetDock(connect, Dock.Right);
             row.Children.Add(connect);
@@ -321,7 +323,7 @@ public partial class SettingsPage : UserControl
             var inputs = new StackPanel { Orientation = Orientation.Horizontal };
             if (p.Id != "ollama")
             {
-                key = new PasswordBox { Width = 260, Password = cfg.ApiKey, ToolTip = p.EnvVar.Length > 0 ? $"Boşsa {p.EnvVar} ortam değişkeni kullanılır" : null };
+                key = new PasswordBox { Width = 260, Password = cfg.ApiKey, ToolTip = p.EnvVar.Length > 0 ? L.F("Boşsa {0} ortam değişkeni kullanılır", p.EnvVar) : null };
                 inputs.Children.Add(key);
             }
             if (p.Id is "ollama" or "custom" or "openai" or "openrouter")
@@ -345,7 +347,7 @@ public partial class SettingsPage : UserControl
             {
                 _s.Provider(pid).Enabled = true;
                 _s.ProvidersChanged();
-                status.Text = "Bağlanıyor…";
+                status.Text = L.T("Bağlanıyor…");
                 status.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
                 connect.IsEnabled = false;
                 await ModelCatalog.RefreshProviderAsync(_s, p);
@@ -361,14 +363,14 @@ public partial class SettingsPage : UserControl
         {
             if (ModelCatalog.Status.TryGetValue(id, out var st))
             {
-                bool err = st.StartsWith("Bağlanamadı");
-                tb.Text = err ? st : "Bağlı · " + st;
+                bool err = st.StartsWith(L.T("Bağlanamadı"));
+                tb.Text = err ? st : L.T("Bağlı · ") + st;
                 tb.ToolTip = st;
                 tb.SetResourceReference(TextBlock.ForegroundProperty, err ? "DelFg" : "Success");
             }
             else
             {
-                tb.Text = id == "anthropic" ? "Varsayılan liste" : "Bağlı değil";
+                tb.Text = id == "anthropic" ? L.T("Varsayılan liste") : L.T("Bağlı değil");
                 tb.SetResourceReference(TextBlock.ForegroundProperty, "Subtle");
             }
         }
@@ -439,12 +441,12 @@ public partial class SettingsPage : UserControl
     private void CreateRules_Click(object sender, RoutedEventArgs e)
     {
         var root = _root();
-        if (root is null) { MessageBox.Show(Window.GetWindow(this)!, "Önce bir klasör aç.", "ForkCode"); return; }
+        if (root is null) { MessageBox.Show(Window.GetWindow(this)!, L.T("Önce bir klasör aç."), "ForkCode"); return; }
         var path = Path.Combine(root, ".forkcode", "rules.md");
         if (!File.Exists(path))
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, "# Proje kuralları\n\nForkCode agent'ı bu dosyayı her sohbette okur.\n\n- \n");
+            File.WriteAllText(path, "# Project rules\n\nForkCode reads this file in every chat.\n\n- \n");
         }
         _openFile(path);
     }
@@ -452,17 +454,17 @@ public partial class SettingsPage : UserControl
     private void FillAbout()
     {
         var v = Assembly.GetExecutingAssembly().GetName().Version;
-        VersionText.Text = $"Sürüm {v?.ToString(3) ?? "1.0.0"}";
+        VersionText.Text = L.F("Sürüm {0}", v?.ToString(3) ?? "1.0.0");
         string wv;
         try { wv = Microsoft.Web.WebView2.Core.CoreWebView2Environment.GetAvailableBrowserVersionString(); }
-        catch { wv = "bulunamadı"; }
+        catch { wv = L.T("bulunamadı"); }
         AboutList.ItemsSource = new AboutRow[]
         {
-            new("Arayüz", "WPF · .NET " + Environment.Version.ToString(2)),
-            new("Kod editörü", "ForkCode Editor (HTML/JS, WebView2 " + wv + ")"),
+            new(L.T("Arayüz"), "WPF · .NET " + Environment.Version.ToString(2)),
+            new(L.T("Kod editörü"), "ForkCode Editor (HTML/JS, WebView2 " + wv + ")"),
             new("Anthropic SDK", typeof(Anthropic.AnthropicClient).Assembly.GetName().Version?.ToString(3) ?? "?"),
-            new("Varsayılan model", ModelCatalog.Display(_s.PowerModel)),
-            new("İşletim sistemi", Environment.OSVersion.VersionString),
+            new(L.T("Varsayılan model"), ModelCatalog.Display(_s.PowerModel)),
+            new(L.T("İşletim sistemi"), Environment.OSVersion.VersionString),
         };
     }
 

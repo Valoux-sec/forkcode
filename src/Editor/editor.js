@@ -686,8 +686,8 @@ function buildRe(global) {
 function setCount() {
   fCount.classList.remove('none');
   if (!F.q) fCount.textContent = '';
-  else if (F.bad) { fCount.textContent = 'Geçersiz regex'; fCount.classList.add('none'); }
-  else if (!F.matches.length) { fCount.textContent = 'Sonuç yok'; fCount.classList.add('none'); }
+  else if (F.bad) { fCount.textContent = T('Geçersiz regex'); fCount.classList.add('none'); }
+  else if (!F.matches.length) { fCount.textContent = T('Sonuç yok'); fCount.classList.add('none'); }
   else fCount.textContent = `${F.cur + 1} / ${F.matches.length}${F.matches.length >= 20000 ? '+' : ''}`;
 }
 

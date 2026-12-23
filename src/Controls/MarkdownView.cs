@@ -1,4 +1,5 @@
-﻿using System.Text.RegularExpressions;
+using ForkCode.Services;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -45,11 +46,11 @@ public sealed class MarkdownView : ContentControl
         {
             Items =
             {
-                new MenuItem { Command = ApplicationCommands.Copy, Header = "Kopyala", CommandTarget = _view },
-                new MenuItem { Header = "Tümünü seç", Command = ApplicationCommands.SelectAll, CommandTarget = _view },
+                new MenuItem { Command = ApplicationCommands.Copy, Header = L.T("Kopyala"), CommandTarget = _view },
+                new MenuItem { Header = L.T("Tümünü seç"), Command = ApplicationCommands.SelectAll, CommandTarget = _view },
             }
         };
-        var md = new MenuItem { Header = "Markdown olarak kopyala" };
+        var md = new MenuItem { Header = L.T("Markdown olarak kopyala") };
         md.Click += (_, _) => { try { Clipboard.SetText(Markdown ?? ""); } catch { } };
         _view.ContextMenu.Items.Add(md);
         Content = _view;
@@ -313,7 +314,7 @@ public sealed class MarkdownView : ContentControl
         {
             Content = new IconView { Data = G("I.Copy"), Size = 13 },
             Style = (Style)Application.Current.Resources["Btn.Icon"],
-            Width = 24, Height = 24, ToolTip = "Kopyala", Cursor = Cursors.Hand,
+            Width = 24, Height = 24, ToolTip = L.T("Kopyala"), Cursor = Cursors.Hand,
         };
         copy.Click += (_, _) =>
         {

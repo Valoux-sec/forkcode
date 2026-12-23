@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="ForkCode.SettingsPage"
+<UserControl x:Class="ForkCode.SettingsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:ForkCode.Controls"
@@ -107,23 +107,23 @@
             <DockPanel Margin="14,20,14,14">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,18">
                     <c:IconView Data="{DynamicResource I.Settings}" Size="18" Foreground="{DynamicResource Text}"/>
-                    <TextBlock Text="Ayarlar" FontSize="16" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="{c:T 'Ayarlar'}" FontSize="16" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
                 <Border DockPanel.Dock="Top" Margin="0,0,0,12">
-                    <TextBox x:Name="SearchBox" Tag="Ayar ara" TextChanged="SearchBox_TextChanged"/>
+                    <TextBox x:Name="SearchBox" Tag="{c:T 'Ayar ara'}" TextChanged="SearchBox_TextChanged"/>
                 </Border>
                 <TextBlock DockPanel.Dock="Bottom" x:Name="PathText" FontSize="11" Foreground="{DynamicResource Subtle}" TextWrapping="Wrap" Margin="6,0"/>
                 <StackPanel x:Name="Nav">
-                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Genel" Tag="{DynamicResource I.Sliders}" Checked="Nav_Checked" x:Name="NavGeneral" IsChecked="True"/>
-                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Görünüm" Tag="{DynamicResource I.Palette}" Checked="Nav_Checked"/>
-                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Editör" Tag="{DynamicResource I.Type}" Checked="Nav_Checked"/>
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="{c:T 'Genel'}" Tag="{DynamicResource I.Sliders}" Checked="Nav_Checked" x:Name="NavGeneral" IsChecked="True"/>
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="{c:T 'Görünüm'}" Tag="{DynamicResource I.Palette}" Checked="Nav_Checked"/>
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="{c:T 'Editör'}" Tag="{DynamicResource I.Type}" Checked="Nav_Checked"/>
                     <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Agent" Tag="{DynamicResource I.Sparkle}" Checked="Nav_Checked"/>
-                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Sağlayıcılar" Tag="{DynamicResource I.Plug}" Checked="Nav_Checked"/>
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="{c:T 'Sağlayıcılar'}" Tag="{DynamicResource I.Plug}" Checked="Nav_Checked"/>
                     <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Model router" Tag="{DynamicResource I.Route}" Checked="Nav_Checked" Visibility="Collapsed"/>
-                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Talimatlar" Tag="{DynamicResource I.User}" Checked="Nav_Checked"/>
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="{c:T 'Talimatlar'}" Tag="{DynamicResource I.User}" Checked="Nav_Checked"/>
                     <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Terminal" Tag="{DynamicResource I.Terminal}" Checked="Nav_Checked"/>
-                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Kısayollar" Tag="{DynamicResource I.Keyboard}" Checked="Nav_Checked"/>
-                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Hakkında" Tag="{DynamicResource I.Info}" Checked="Nav_Checked"/>
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="{c:T 'Kısayollar'}" Tag="{DynamicResource I.Keyboard}" Checked="Nav_Checked"/>
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="{c:T 'Hakkında'}" Tag="{DynamicResource I.Info}" Checked="Nav_Checked"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -133,76 +133,79 @@
             <Grid x:Name="Pages" MaxWidth="1040" Margin="56,28,56,40" HorizontalAlignment="Stretch">
 
                 <!-- ================= GENEL ================= -->
-                <StackPanel x:Name="PageGeneral" Tag="Genel">
-                    <TextBlock Style="{StaticResource H1}" Text="Genel"/>
-                    <TextBlock Style="{StaticResource Lead}" Text="Başlangıç ve dosya davranışları. Her değişiklik anında uygulanır ve kaydedilir."/>
-                    <c:SettingRow Title="Son klasörü aç" Description="Uygulama açılınca en son çalıştığın klasörü yükle.">
+                <StackPanel x:Name="PageGeneral" Tag="{c:T 'Genel'}">
+                    <TextBlock Style="{StaticResource H1}" Text="{c:T 'Genel'}"/>
+                    <TextBlock Style="{StaticResource Lead}" Text="{c:T 'Başlangıç ve dosya davranışları. Her değişiklik anında uygulanır ve kaydedilir.'}"/>
+                    <c:SettingRow Title="{c:T 'Dil'}" Description="{c:T 'Yeniden başlatınca uygulanır.'}">
+                        <ComboBox x:Name="LanguageCombo" Width="200" SelectedValuePath="Tag" SelectedValue="{Binding Language}"/>
+                    </c:SettingRow>
+                    <c:SettingRow Title="{c:T 'Son klasörü aç'}" Description="{c:T 'Uygulama açılınca en son çalıştığın klasörü yükle.'}">
                         <CheckBox IsChecked="{Binding OpenLastFolder}"/>
                     </c:SettingRow>
-                    <c:SettingRow Title="Kapatırken kaydedilmemişleri sor" Description="Kaydedilmemiş dosya varken pencere kapanırsa onay iste.">
+                    <c:SettingRow Title="{c:T 'Kapatırken kaydedilmemişleri sor'}" Description="{c:T 'Kaydedilmemiş dosya varken pencere kapanırsa onay iste.'}">
                         <CheckBox IsChecked="{Binding ConfirmUnsavedOnClose}"/>
                     </c:SettingRow>
-                    <c:SettingRow Title="Otomatik kaydet" Description="Yazmayı bıraktıktan bir saniye sonra dosyayı kaydet.">
+                    <c:SettingRow Title="{c:T 'Otomatik kaydet'}" Description="{c:T 'Yazmayı bıraktıktan bir saniye sonra dosyayı kaydet.'}">
                         <CheckBox IsChecked="{Binding AutoSave}"/>
                     </c:SettingRow>
-                    <c:SettingRow Title="Sondaki boşlukları sil" Description="Kaydederken satır sonlarındaki boşlukları temizle.">
+                    <c:SettingRow Title="{c:T 'Sondaki boşlukları sil'}" Description="{c:T 'Kaydederken satır sonlarındaki boşlukları temizle.'}">
                         <CheckBox IsChecked="{Binding TrimTrailingWhitespace}"/>
                     </c:SettingRow>
-                    <c:SettingRow Title="Dosya sonuna boş satır" Description="Kaydederken dosya tek bir satır sonuyla bitsin.">
+                    <c:SettingRow Title="{c:T 'Dosya sonuna boş satır'}" Description="{c:T 'Kaydederken dosya tek bir satır sonuyla bitsin.'}">
                         <CheckBox IsChecked="{Binding InsertFinalNewline}"/>
                     </c:SettingRow>
                 </StackPanel>
 
                 <!-- ================= GÖRÜNÜM ================= -->
-                <StackPanel x:Name="PageAppearance" Tag="Görünüm" Visibility="Collapsed">
-                    <TextBlock Style="{StaticResource H1}" Text="Görünüm"/>
-                    <TextBlock Style="{StaticResource Lead}" Text="Tema, ölçek ve animasyonlar."/>
-                    <TextBlock Style="{StaticResource H2}" Text="TEMA" Margin="0,4,0,10"/>
+                <StackPanel x:Name="PageAppearance" Tag="{c:T 'Görünüm'}" Visibility="Collapsed">
+                    <TextBlock Style="{StaticResource H1}" Text="{c:T 'Görünüm'}"/>
+                    <TextBlock Style="{StaticResource Lead}" Text="{c:T 'Tema, ölçek ve animasyonlar.'}"/>
+                    <TextBlock Style="{StaticResource H2}" Text="{c:T 'TEMA'}" Margin="0,4,0,10"/>
                     <WrapPanel x:Name="ThemeCards"/>
-                    <TextBlock Style="{StaticResource H2}" Text="YAZI" Margin="0,18,0,4"/>
-                    <c:SettingRow Title="Arayüz yazı tipi" Description="Menüler, sohbet ve ayarlarda kullanılır. Kurulu fontlar listelenir; editör fontu Editör bölümünde.">
+                    <TextBlock Style="{StaticResource H2}" Text="{c:T 'YAZI'}" Margin="0,18,0,4"/>
+                    <c:SettingRow Title="{c:T 'Arayüz yazı tipi'}" Description="{c:T 'Menüler, sohbet ve ayarlarda kullanılır. Kurulu fontlar listelenir; editör fontu Editör bölümünde.'}">
                         <ComboBox x:Name="UiFontCombo" Width="220" SelectionChanged="UiFontCombo_SelectionChanged">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate><TextBlock Text="{Binding}" FontFamily="{Binding}" FontSize="13"/></DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </c:SettingRow>
-                    <c:SettingRow Title="Yazı netliği" Description="Keskin: ClearType ile piksele oturan net yazı. Yumuşak: daha ince, macOS tarzı yumuşatılmış yazı.">
+                    <c:SettingRow Title="{c:T 'Yazı netliği'}" Description="{c:T 'Keskin: ClearType ile piksele oturan net yazı. Yumuşak: daha ince, macOS tarzı yumuşatılmış yazı.'}">
                         <ComboBox Width="220" SelectedValuePath="Tag" SelectedValue="{Binding UiTextStyle}">
-                            <ComboBoxItem Content="Keskin" Tag="sharp"/>
-                            <ComboBoxItem Content="Yumuşak" Tag="smooth"/>
+                            <ComboBoxItem Content="{c:T 'Keskin'}" Tag="sharp"/>
+                            <ComboBoxItem Content="{c:T 'Yumuşak'}" Tag="smooth"/>
                         </ComboBox>
                     </c:SettingRow>
                     <Border x:Name="UiFontPreviewCard" Style="{StaticResource Card}" Margin="0,12,0,4" Padding="18,14" Background="{DynamicResource Surface}">
                         <StackPanel>
-                            <TextBlock Text="Ne inşa ediyoruz?" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Text}"/>
-                            <TextBlock Text="Agent kodu okur, arar, düzenler ve terminalde komut çalıştırır. Her değişikliği diff olarak görür, tek tıkla geri alırsın."
+                            <TextBlock Text="{c:T 'Ne inşa ediyoruz?'}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Text}"/>
+                            <TextBlock Text="{c:T 'Agent kodu okur, arar, düzenler ve terminalde komut çalıştırır. Her değişikliği diff olarak görür, tek tıkla geri alırsın.'}"
                                        TextWrapping="Wrap" FontSize="13" Margin="0,6,0,0" Foreground="{DynamicResource Muted}"/>
-                            <TextBlock Text="ğüşıöç ĞÜŞİÖÇ 0123456789 — Hızlı kahverengi tilki" FontSize="12" Margin="0,8,0,0" Foreground="{DynamicResource Subtle}"/>
+                            <TextBlock Text="{c:T 'ğüşıöç ĞÜŞİÖÇ 0123456789 — Hızlı kahverengi tilki'}" FontSize="12" Margin="0,8,0,0" Foreground="{DynamicResource Subtle}"/>
                         </StackPanel>
                     </Border>
-                    <c:SettingRow Title="Arayüz ölçeği" Description="Tüm arayüzü büyütür veya küçültür (editör yazı boyutu ayrı).">
+                    <c:SettingRow Title="{c:T 'Arayüz ölçeği'}" Description="{c:T 'Tüm arayüzü büyütür veya küçültür (editör yazı boyutu ayrı).'}">
                         <StackPanel Orientation="Horizontal">
                             <Slider Minimum="0.8" Maximum="1.4" SmallChange="0.05" LargeChange="0.1" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding UiScale}"/>
                             <TextBlock Style="{StaticResource Val}" Text="{Binding UiScale, StringFormat={}{0:P0}}"/>
                         </StackPanel>
                     </c:SettingRow>
-                    <c:SettingRow Title="Animasyonlar" Description="Panel açma/kapama, geçişler ve imleç kayması. Kapatırsan her şey anında olur.">
+                    <c:SettingRow Title="{c:T 'Animasyonlar'}" Description="{c:T 'Panel açma/kapama, geçişler ve imleç kayması. Kapatırsan her şey anında olur.'}">
                         <CheckBox IsChecked="{Binding Animations}"/>
                     </c:SettingRow>
-                    <c:SettingRow Title="Durum çubuğu" Description="Alttaki satır/sütun, dil ve model bilgisinin olduğu çubuk.">
+                    <c:SettingRow Title="{c:T 'Durum çubuğu'}" Description="{c:T 'Alttaki satır/sütun, dil ve model bilgisinin olduğu çubuk.'}">
                         <CheckBox IsChecked="{Binding ShowStatusBar}"/>
                     </c:SettingRow>
-                    <c:SettingRow Title="Sıkı gezgin" Description="Dosya ağacında satırları daha sık göster.">
+                    <c:SettingRow Title="{c:T 'Sıkı gezgin'}" Description="{c:T 'Dosya ağacında satırları daha sık göster.'}">
                         <CheckBox IsChecked="{Binding CompactExplorer}"/>
                     </c:SettingRow>
                 </StackPanel>
 
                 <!-- ================= EDİTÖR ================= -->
-                <StackPanel x:Name="PageEditor" Tag="Editör" Visibility="Collapsed">
-                    <TextBlock Style="{StaticResource H1}" Text="Editör"/>
-                    <TextBlock Style="{StaticResource Lead}" Text="Kod editörü ForkCode'un kendi HTML/JS editörüdür; ayarlar açık sekmelere anında yansır."/>
-                    <c:SettingRow Title="Yazı tipi" Description="Sadece bilgisayarında kurulu sabit genişlikli fontlar listelenir.">
+                <StackPanel x:Name="PageEditor" Tag="{c:T 'Editör'}" Visibility="Collapsed">
+                    <TextBlock Style="{StaticResource H1}" Text="{c:T 'Editör'}"/>
+                    <TextBlock Style="{StaticResource Lead}" Text="{c:T 'Kod editörü ForkCode\'un kendi HTML/JS editörüdür; ayarlar açık sekmelere anında yansır.'}"/>
+                    <c:SettingRow Title="{c:T 'Yazı tipi'}" Description="{c:T 'Sadece bilgisayarında kurulu sabit genişlikli fontlar listelenir.'}">
                         <ComboBox x:Name="FontCombo" Width="220" SelectionChanged="FontCombo_SelectionChanged">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate><TextBlock Text="{Binding}" FontFamily="{Binding}"/></DataTemplate>
@@ -213,52 +216,52 @@
                         <TextBlock x:Name="FontPreview" TextWrapping="Wrap" Foreground="{DynamicResource Text}" LineStackingStrategy="BlockLineHeight">
                             <Run Foreground="{DynamicResource Syn.Keyword}" Text="public"/> <Run Foreground="{DynamicResource Syn.Keyword}" Text="async"/> <Run Foreground="{DynamicResource Syn.Type}" Text="Task"/>&lt;<Run Foreground="{DynamicResource Syn.Keyword}" Text="int"/>&gt; <Run Foreground="{DynamicResource Syn.Function}" Text="Fork"/>(<Run Foreground="{DynamicResource Syn.Keyword}" Text="string"/> path) <Run Foreground="{DynamicResource Syn.Comment}" Text="// 0O 1lI {} =&gt; != ;"/>
                             <LineBreak/>
-                            <Run Text="    "/><Run Foreground="{DynamicResource Syn.Control}" Text="return"/> <Run Foreground="{DynamicResource Syn.String}" Text="&quot;merhaba dünya&quot;"/>.Length * <Run Foreground="{DynamicResource Syn.Number}" Text="42"/>;
+                            <Run Text="    "/><Run Foreground="{DynamicResource Syn.Control}" Text="return"/> <Run Foreground="{DynamicResource Syn.String}" Text="&quot;hello world&quot;"/>.Length * <Run Foreground="{DynamicResource Syn.Number}" Text="42"/>;
                         </TextBlock>
                     </Border>
-                    <c:SettingRow Title="Yazı boyutu" Description="Ctrl + fare tekerleği ya da Ctrl + / Ctrl - ile de değişir.">
+                    <c:SettingRow Title="{c:T 'Yazı boyutu'}" Description="{c:T 'Ctrl + fare tekerleği ya da Ctrl + / Ctrl - ile de değişir.'}">
                         <StackPanel Orientation="Horizontal">
                             <Slider Minimum="9" Maximum="28" SmallChange="0.5" LargeChange="1" TickFrequency="0.5" IsSnapToTickEnabled="True" Value="{Binding EditorFontSize}"/>
                             <TextBlock Style="{StaticResource Val}" Text="{Binding EditorFontSize, StringFormat={}{0:0.#}px}"/>
                         </StackPanel>
                     </c:SettingRow>
-                    <c:SettingRow Title="Satır yüksekliği" Description="Satırlar arası boşluk (yazı boyutunun katı).">
+                    <c:SettingRow Title="{c:T 'Satır yüksekliği'}" Description="{c:T 'Satırlar arası boşluk (yazı boyutunun katı).'}">
                         <StackPanel Orientation="Horizontal">
                             <Slider Minimum="1.1" Maximum="2.2" SmallChange="0.05" LargeChange="0.1" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding LineHeight}"/>
                             <TextBlock Style="{StaticResource Val}" Text="{Binding LineHeight, StringFormat={}{0:0.00}}"/>
                         </StackPanel>
                     </c:SettingRow>
-                    <c:SettingRow Title="Sekme genişliği" Description="Tab tuşu ve girinti boyutu.">
+                    <c:SettingRow Title="{c:T 'Sekme genişliği'}" Description="{c:T 'Tab tuşu ve girinti boyutu.'}">
                         <ComboBox Width="120" MinWidth="120" SelectedValuePath="Tag" SelectedValue="{Binding TabSize}">
-                            <ComboBoxItem Content="2 boşluk"><ComboBoxItem.Tag><sys:Int32>2</sys:Int32></ComboBoxItem.Tag></ComboBoxItem>
-                            <ComboBoxItem Content="4 boşluk"><ComboBoxItem.Tag><sys:Int32>4</sys:Int32></ComboBoxItem.Tag></ComboBoxItem>
-                            <ComboBoxItem Content="8 boşluk"><ComboBoxItem.Tag><sys:Int32>8</sys:Int32></ComboBoxItem.Tag></ComboBoxItem>
+                            <ComboBoxItem Content="{c:T '2 boşluk'}"><ComboBoxItem.Tag><sys:Int32>2</sys:Int32></ComboBoxItem.Tag></ComboBoxItem>
+                            <ComboBoxItem Content="{c:T '4 boşluk'}"><ComboBoxItem.Tag><sys:Int32>4</sys:Int32></ComboBoxItem.Tag></ComboBoxItem>
+                            <ComboBoxItem Content="{c:T '8 boşluk'}"><ComboBoxItem.Tag><sys:Int32>8</sys:Int32></ComboBoxItem.Tag></ComboBoxItem>
                         </ComboBox>
                     </c:SettingRow>
-                    <c:SettingRow Title="Tab yerine boşluk" Description="Tab tuşuna basınca boşluk karakterleri ekle.">
+                    <c:SettingRow Title="{c:T 'Tab yerine boşluk'}" Description="{c:T 'Tab tuşuna basınca boşluk karakterleri ekle.'}">
                         <CheckBox IsChecked="{Binding InsertSpaces}"/>
                     </c:SettingRow>
-                    <TextBlock Style="{StaticResource H2}" Text="GÖRSEL"/>
-                    <c:SettingRow Title="Satır numaraları" Description="Soldaki satır numarası çubuğu.">
+                    <TextBlock Style="{StaticResource H2}" Text="{c:T 'GÖRSEL'}"/>
+                    <c:SettingRow Title="{c:T 'Satır numaraları'}" Description="{c:T 'Soldaki satır numarası çubuğu.'}">
                         <CheckBox IsChecked="{Binding LineNumbers}"/>
                     </c:SettingRow>
-                    <c:SettingRow Title="Aktif satırı vurgula" Description="İmlecin olduğu satırın arka planını hafifçe aç.">
+                    <c:SettingRow Title="{c:T 'Aktif satırı vurgula'}" Description="{c:T 'İmlecin olduğu satırın arka planını hafifçe aç.'}">
                         <CheckBox IsChecked="{Binding HighlightCurrentLine}"/>
                     </c:SettingRow>
-                    <c:SettingRow Title="Girinti çizgileri" Description="Blok seviyelerini dikey çizgilerle göster; aktif blok daha belirgin.">
+                    <c:SettingRow Title="{c:T 'Girinti çizgileri'}" Description="{c:T 'Blok seviyelerini dikey çizgilerle göster; aktif blok daha belirgin.'}">
                         <CheckBox IsChecked="{Binding IndentGuides}"/>
                     </c:SettingRow>
-                    <c:SettingRow Title="Parantez eşleştirme" Description="İmlecin yanındaki parantezin eşini çerçevele.">
+                    <c:SettingRow Title="{c:T 'Parantez eşleştirme'}" Description="{c:T 'İmlecin yanındaki parantezin eşini çerçevele.'}">
                         <CheckBox IsChecked="{Binding BracketMatching}"/>
                     </c:SettingRow>
-                    <c:SettingRow Title="İmleç yanıp sönsün" Description="Kapalıyken imleç sabit durur.">
+                    <c:SettingRow Title="{c:T 'İmleç yanıp sönsün'}" Description="{c:T 'Kapalıyken imleç sabit durur.'}">
                         <CheckBox IsChecked="{Binding CaretBlink}"/>
                     </c:SettingRow>
-                    <TextBlock Style="{StaticResource H2}" Text="DAVRANIŞ"/>
-                    <c:SettingRow Title="Parantez ve tırnakları otomatik kapat" Description="( [ { &quot; ' yazınca kapanışını da ekle; seçili metni sarar.">
+                    <TextBlock Style="{StaticResource H2}" Text="{c:T 'DAVRANIŞ'}"/>
+                    <c:SettingRow Title="{c:T 'Parantez ve tırnakları otomatik kapat'}" Description="{c:T '( [ { &quot; \' yazınca kapanışını da ekle; seçili metni sarar.'}">
                         <CheckBox IsChecked="{Binding AutoCloseBrackets}"/>
                     </c:SettingRow>
-                    <c:SettingRow Title="Yumuşak kaydırma" Description="Fare tekerleğiyle kaydırma animasyonlu olsun.">
+                    <c:SettingRow Title="{c:T 'Yumuşak kaydırma'}" Description="{c:T 'Fare tekerleğiyle kaydırma animasyonlu olsun.'}">
                         <CheckBox IsChecked="{Binding SmoothScrolling}"/>
                     </c:SettingRow>
                 </StackPanel>
@@ -266,40 +269,47 @@
                 <!-- ================= AGENT ================= -->
                 <StackPanel x:Name="PageAgent" Tag="Agent" Visibility="Collapsed">
                     <TextBlock Style="{StaticResource H1}" Text="Agent"/>
-                    <TextBlock Style="{StaticResource Lead}" Text="Agent'ın nasıl düşüneceği ve çalışacağı. API key'ler Sağlayıcılar bölümünde."/>
-                    <c:SettingRow Title="Varsayılan mod" Description="Agent her şeyi yapar, Plan sadece okuyup plan çıkarır, Yazı araç kullanmadan konuşur. Sohbet panelinin üstünden de değişir.">
+                    <TextBlock Style="{StaticResource Lead}" Text="{c:T 'Agent\'ın nasıl düşüneceği ve çalışacağı. API key\'ler Sağlayıcılar bölümünde.'}"/>
+                    <c:SettingRow Title="{c:T 'Varsayılan mod'}" Description="{c:T 'Agent her şeyi yapar, Plan sadece okuyup plan çıkarır, Yazı araç kullanmadan konuşur. Sohbet panelinin üstünden de değişir.'}">
                         <ComboBox Width="200" SelectedValuePath="Tag" SelectedValue="{Binding AgentMode}">
                             <ComboBoxItem Content="Agent" Tag="agent"/>
                             <ComboBoxItem Content="Plan" Tag="plan"/>
-                            <ComboBoxItem Content="Yazı" Tag="write"/>
+                            <ComboBoxItem Content="{c:T 'Yazı'}" Tag="write"/>
                         </ComboBox>
                     </c:SettingRow>
-                    <c:SettingRow Title="Düşünme seviyesi (effort)" Description="Yüksek seviye daha dikkatli ama daha yavaş ve pahalı. Model bu seviyeyi desteklemiyorsa desteklediği en yakın alt seviye kullanılır.">
+                    <c:SettingRow Title="{c:T 'Onay'}" Description="{c:T 'Agent\'ın neyi sormadan yapabileceği. Komutlar, silme ve fare/klavye yalnızca Tam otomatik\'te sorulmaz.'}">
+                        <ComboBox Width="200" SelectedValuePath="Tag" SelectedValue="{Binding Approval}">
+                            <ComboBoxItem Content="{c:T 'Her şeyi sor'}" Tag="ask"/>
+                            <ComboBoxItem Content="{c:T 'Düzenlemeler serbest'}" Tag="edits"/>
+                            <ComboBoxItem Content="{c:T 'Tam otomatik'}" Tag="full"/>
+                        </ComboBox>
+                    </c:SettingRow>
+                    <c:SettingRow Title="{c:T 'Düşünme seviyesi (effort)'}" Description="{c:T 'Yüksek seviye daha dikkatli ama daha yavaş ve pahalı. Model bu seviyeyi desteklemiyorsa desteklediği en yakın alt seviye kullanılır.'}">
                         <ComboBox Width="200" SelectedValuePath="Tag" SelectedValue="{Binding Effort}">
-                            <ComboBoxItem Content="Düşük" Tag="low"/>
-                            <ComboBoxItem Content="Orta" Tag="medium"/>
-                            <ComboBoxItem Content="Yüksek (önerilen)" Tag="high"/>
-                            <ComboBoxItem Content="Çok yüksek" Tag="xhigh"/>
-                            <ComboBoxItem Content="Maksimum" Tag="max"/>
+                            <ComboBoxItem Content="{c:T 'Düşük'}" Tag="low"/>
+                            <ComboBoxItem Content="{c:T 'Orta'}" Tag="medium"/>
+                            <ComboBoxItem Content="{c:T 'Yüksek (önerilen)'}" Tag="high"/>
+                            <ComboBoxItem Content="{c:T 'Çok yüksek'}" Tag="xhigh"/>
+                            <ComboBoxItem Content="{c:T 'Maksimum'}" Tag="max"/>
                         </ComboBox>
                     </c:SettingRow>
-                    <c:SettingRow Title="Düşünceleri göster" Description="Modelin düşünce özetini sohbette göster. Kapalıyken düşünme yine yapılır ama yazı akmaz.">
+                    <c:SettingRow Title="{c:T 'Düşünceleri göster'}" Description="{c:T 'Modelin düşünce özetini sohbette göster. Kapalıyken düşünme yine yapılır ama yazı akmaz.'}">
                         <CheckBox IsChecked="{Binding ShowThinking}"/>
                     </c:SettingRow>
-                    <c:SettingRow Title="Adım sınırı" Description="Kapatırsan agent iş bitene kadar sınırsız model çağrısı yapar (durdurmak için Durdur butonu).">
+                    <c:SettingRow Title="{c:T 'Adım sınırı'}" Description="{c:T 'Kapatırsan agent iş bitene kadar sınırsız model çağrısı yapar (durdurmak için Durdur butonu).'}">
                         <CheckBox x:Name="LimitStepsBox" IsChecked="{Binding LimitSteps}"/>
                     </c:SettingRow>
-                    <c:SettingRow Title="En fazla adım" Description="Tek bir istekte agent'ın yapabileceği en fazla model çağrısı."
+                    <c:SettingRow Title="{c:T 'En fazla adım'}" Description="{c:T 'Tek bir istekte agent\'ın yapabileceği en fazla model çağrısı.'}"
                                   IsEnabled="{Binding IsChecked, ElementName=LimitStepsBox}">
                         <StackPanel Orientation="Horizontal">
                             <Slider Minimum="5" Maximum="300" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding MaxSteps}"/>
                             <TextBlock Style="{StaticResource Val}" Text="{Binding MaxSteps}"/>
                         </StackPanel>
                     </c:SettingRow>
-                    <c:SettingRow Title="Editör bağlamını gönder" Description="Açık dosyanın yolu, imleç satırı ve seçili metin mesaja eklenir.">
+                    <c:SettingRow Title="{c:T 'Editör bağlamını gönder'}" Description="{c:T 'Açık dosyanın yolu, imleç satırı ve seçili metin mesaja eklenir.'}">
                         <CheckBox IsChecked="{Binding SendEditorContext}"/>
                     </c:SettingRow>
-                    <c:SettingRow Title="Düzenlemeleri otomatik aç" Description="Agent bir dosyayı düzenleyince değişiklikler (diff) sohbette açık gelir. Kapalıyken tek satır görünür, tıklayınca açılır.">
+                    <c:SettingRow Title="{c:T 'Düzenlemeleri otomatik aç'}" Description="{c:T 'Agent bir dosyayı düzenleyince değişiklikler (diff) sohbette açık gelir. Kapalıyken tek satır görünür, tıklayınca açılır.'}">
                         <CheckBox IsChecked="{Binding AutoExpandEdits}"/>
                     </c:SettingRow>
                 </StackPanel>
@@ -307,56 +317,56 @@
                 <!-- ================= ROUTER ================= -->
                 <StackPanel x:Name="PageRouter" Tag="Model router" Visibility="Collapsed">
                     <TextBlock Style="{StaticResource H1}" Text="Model router"/>
-                    <TextBlock Style="{StaticResource Lead}" Text="Her istek için hangi modelin çalışacağını seçer. Otomatik modda model sohbetin ilk mesajında seçilir ve sabit kalır (önbellek ve düşünceler korunur); sadece zor bir istek gelirse bir üst kademeye çıkar. Her mesajda effort ayarlanır."/>
+                    <TextBlock Style="{StaticResource Lead}" Text="{c:T 'Her istek için hangi modelin çalışacağını seçer. Otomatik modda model sohbetin ilk mesajında seçilir ve sabit kalır (önbellek ve düşünceler korunur); sadece zor bir istek gelirse bir üst kademeye çıkar. Her mesajda effort ayarlanır.'}"/>
                     <WrapPanel x:Name="TierCards" Margin="0,4,0,0"/>
-                    <TextBlock Style="{StaticResource H2}" Text="KADEMELERİN MODELLERİ"/>
+                    <TextBlock Style="{StaticResource H2}" Text="{c:T 'KADEMELERİN MODELLERİ'}"/>
                     <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                         <TextBlock x:Name="ModelSource" FontSize="12" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
-                        <Button Style="{StaticResource Btn}" Click="RefreshAll_Click" Margin="8,0,0,0" Padding="8,3" ToolTip="Tüm sağlayıcılardan model listesini yeniden çek">
+                        <Button Style="{StaticResource Btn}" Click="RefreshAll_Click" Margin="8,0,0,0" Padding="8,3" ToolTip="{c:T 'Tüm sağlayıcılardan model listesini yeniden çek'}">
                             <StackPanel Orientation="Horizontal">
                                 <c:IconView Data="{DynamicResource I.Refresh}" Size="13" Margin="0,0,5,0" Foreground="{DynamicResource Accent}"/>
-                                <TextBlock Text="Yenile" Foreground="{DynamicResource Accent}"/>
+                                <TextBlock Text="{c:T 'Yenile'}" Foreground="{DynamicResource Accent}"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>
-                    <c:SettingRow Title="Hızlı" Description="Kısa sorular, açıklamalar, küçük düzeltmeler.">
+                    <c:SettingRow Title="{c:T 'Hızlı'}" Description="{c:T 'Kısa sorular, açıklamalar, küçük düzeltmeler.'}">
                         <Button x:Name="FastPick" Width="260" Tag="FastModel" Click="ModelPick_Click" Style="{StaticResource Btn.Outline}" HorizontalContentAlignment="Stretch" Padding="9,6"/>
                     </c:SettingRow>
-                    <c:SettingRow Title="Dengeli" Description="Günlük kodlama işleri.">
+                    <c:SettingRow Title="{c:T 'Dengeli'}" Description="{c:T 'Günlük kodlama işleri.'}">
                         <Button x:Name="BalancedPick" Width="260" Tag="BalancedModel" Click="ModelPick_Click" Style="{StaticResource Btn.Outline}" HorizontalContentAlignment="Stretch" Padding="9,6"/>
                     </c:SettingRow>
-                    <c:SettingRow Title="Güçlü" Description="Zor hatalar, çok dosyalı değişiklikler, mimari işler.">
+                    <c:SettingRow Title="{c:T 'Güçlü'}" Description="{c:T 'Zor hatalar, çok dosyalı değişiklikler, mimari işler.'}">
                         <Button x:Name="PowerPick" Width="260" Tag="PowerModel" Click="ModelPick_Click" Style="{StaticResource Btn.Outline}" HorizontalContentAlignment="Stretch" Padding="9,6"/>
                     </c:SettingRow>
-                    <c:SettingRow Title="Maksimum" Description="Sadece elle seçilince kullanılır; otomatik router buna çıkmaz.">
+                    <c:SettingRow Title="{c:T 'Maksimum'}" Description="{c:T 'Sadece elle seçilince kullanılır; otomatik router buna çıkmaz.'}">
                         <Button x:Name="MaxPick" Width="260" Tag="MaxModel" Click="ModelPick_Click" Style="{StaticResource Btn.Outline}" HorizontalContentAlignment="Stretch" Padding="9,6"/>
                     </c:SettingRow>
                 </StackPanel>
 
                 <!-- ================= SAĞLAYICILAR ================= -->
-                <StackPanel x:Name="PageProviders" Tag="Sağlayıcılar" Visibility="Collapsed">
-                    <TextBlock Style="{StaticResource H1}" Text="Sağlayıcılar"/>
-                    <TextBlock Style="{StaticResource Lead}" Text="Modellerin geldiği yerler. Key girip bağlanınca modeller listeye eklenir ve router'da, model seçicide çıkar. OpenRouter tek key ile yüzlerce modele erişim verir. Key'ler sadece bu bilgisayardaki ayar dosyasında durur."/>
+                <StackPanel x:Name="PageProviders" Tag="{c:T 'Sağlayıcılar'}" Visibility="Collapsed">
+                    <TextBlock Style="{StaticResource H1}" Text="{c:T 'Sağlayıcılar'}"/>
+                    <TextBlock Style="{StaticResource Lead}" Text="{c:T 'Modellerin geldiği yerler. Key girip bağlanınca modeller listeye eklenir ve router\'da, model seçicide çıkar. OpenRouter tek key ile yüzlerce modele erişim verir. Key\'ler bu bilgisayarda, Windows hesabına bağlı şifreli durur.'}"/>
                     <StackPanel x:Name="ProviderList"/>
                 </StackPanel>
 
                 <!-- ================= TALİMATLAR ================= -->
-                <StackPanel x:Name="PageInstructions" Tag="Talimatlar" Visibility="Collapsed">
-                    <TextBlock Style="{StaticResource H1}" Text="Talimatlar"/>
-                    <TextBlock Style="{StaticResource Lead}" Text="Agent'a her sohbette verilecek kendi notların: kodlama stilin, dil tercihin, kaçınmasını istediğin şeyler."/>
+                <StackPanel x:Name="PageInstructions" Tag="{c:T 'Talimatlar'}" Visibility="Collapsed">
+                    <TextBlock Style="{StaticResource H1}" Text="{c:T 'Talimatlar'}"/>
+                    <TextBlock Style="{StaticResource Lead}" Text="{c:T 'Agent\'a her sohbette verilecek kendi notların: kodlama stilin, dil tercihin, kaçınmasını istediğin şeyler.'}"/>
                     <TextBox Text="{Binding CustomInstructions, UpdateSourceTrigger=PropertyChanged, Delay=300}" AcceptsReturn="True" AcceptsTab="True"
                              TextWrapping="Wrap" Height="220" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
                              FontFamily="{DynamicResource MonoFont}" FontSize="12.5"
-                             Tag="Örnek: Türkçe cevap ver. C# kodunda file-scoped namespace kullan. Test yazmadan değişikliği bitmiş sayma."/>
-                    <TextBlock FontSize="11.5" Foreground="{DynamicResource Subtle}" Margin="2,6,0,0" Text="Sistem mesajına &lt;user_instructions&gt; olarak eklenir."/>
-                    <c:SettingRow Title="Proje kurallarını kullan" Description="Klasördeki .forkcode/rules.md, AGENTS.md, CLAUDE.md ve .cursorrules dosyaları varsa agent'a verilir." Margin="0,12,0,0">
+                             Tag="{c:T 'Örnek: Türkçe cevap ver. C# kodunda file-scoped namespace kullan. Test yazmadan değişikliği bitmiş sayma.'}"/>
+                    <TextBlock FontSize="11.5" Foreground="{DynamicResource Subtle}" Margin="2,6,0,0" Text="{c:T 'Sistem mesajına &lt;user_instructions&gt; olarak eklenir.'}"/>
+                    <c:SettingRow Title="{c:T 'Proje kurallarını kullan'}" Description="{c:T 'Klasördeki .forkcode/rules.md, AGENTS.md, CLAUDE.md ve .cursorrules dosyaları varsa agent\'a verilir.'}" Margin="0,12,0,0">
                         <CheckBox IsChecked="{Binding UseProjectRules}"/>
                     </c:SettingRow>
                     <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                         <Button Style="{StaticResource Btn.Outline}" Click="CreateRules_Click" Padding="10,6">
                             <StackPanel Orientation="Horizontal">
                                 <c:IconView Data="{DynamicResource I.Plus}" Size="13" Margin="0,0,6,0"/>
-                                <TextBlock Text=".forkcode/rules.md oluştur / aç"/>
+                                <TextBlock Text="{c:T '.forkcode/rules.md oluştur / aç'}"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -365,15 +375,15 @@
                 <!-- ================= TERMINAL ================= -->
                 <StackPanel x:Name="PageTerminal" Tag="Terminal" Visibility="Collapsed">
                     <TextBlock Style="{StaticResource H1}" Text="Terminal"/>
-                    <TextBlock Style="{StaticResource Lead}" Text="Alttaki terminal panelinin kabuğu. Agent'ın komutları her zaman Windows PowerShell ile çalışır."/>
-                    <c:SettingRow Title="Kabuk" Description="Terminal panelinde yazdığın komutları çalıştıran program.">
+                    <TextBlock Style="{StaticResource Lead}" Text="{c:T 'Alttaki terminal panelinin kabuğu. Agent komutları da bu kabukla çalıştırır.'}"/>
+                    <c:SettingRow Title="{c:T 'Kabuk'}" Description="{c:T 'Terminal panelinde yazdığın komutları çalıştıran program.'}">
                         <ComboBox Width="200" SelectedValuePath="Tag" SelectedValue="{Binding Shell}">
                             <ComboBoxItem Content="Windows PowerShell" Tag="powershell"/>
                             <ComboBoxItem Content="PowerShell 7 (pwsh)" Tag="pwsh"/>
-                            <ComboBoxItem Content="Komut İstemi (cmd)" Tag="cmd"/>
+                            <ComboBoxItem Content="{c:T 'Komut İstemi (cmd)'}" Tag="cmd"/>
                         </ComboBox>
                     </c:SettingRow>
-                    <c:SettingRow Title="Yazı boyutu" Description="Terminal çıktısının yazı boyutu.">
+                    <c:SettingRow Title="{c:T 'Yazı boyutu'}" Description="{c:T 'Terminal çıktısının yazı boyutu.'}">
                         <StackPanel Orientation="Horizontal">
                             <Slider Minimum="9" Maximum="22" SmallChange="1" LargeChange="1" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding TerminalFontSize}"/>
                             <TextBlock Style="{StaticResource Val}" Text="{Binding TerminalFontSize, StringFormat={}{0}px}"/>
@@ -382,9 +392,9 @@
                 </StackPanel>
 
                 <!-- ================= KISAYOLLAR ================= -->
-                <StackPanel x:Name="PageKeys" Tag="Kısayollar" Visibility="Collapsed">
-                    <TextBlock Style="{StaticResource H1}" Text="Kısayollar"/>
-                    <TextBlock Style="{StaticResource Lead}" Text="Editörün içinde de çalışırlar."/>
+                <StackPanel x:Name="PageKeys" Tag="{c:T 'Kısayollar'}" Visibility="Collapsed">
+                    <TextBlock Style="{StaticResource H1}" Text="{c:T 'Kısayollar'}"/>
+                    <TextBlock Style="{StaticResource Lead}" Text="{c:T 'Editörün içinde de çalışırlar.'}"/>
                     <ItemsControl x:Name="KeyList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -407,18 +417,18 @@
                 </StackPanel>
 
                 <!-- ================= HAKKINDA ================= -->
-                <StackPanel x:Name="PageAbout" Tag="Hakkında" Visibility="Collapsed">
+                <StackPanel x:Name="PageAbout" Tag="{c:T 'Hakkında'}" Visibility="Collapsed">
                     <Border Style="{StaticResource Card}" Padding="28,26" CornerRadius="14" Background="{DynamicResource Surface}">
                         <StackPanel Orientation="Horizontal">
                             <c:LogoView Size="84"/>
                             <StackPanel Margin="22,0,0,0" VerticalAlignment="Center">
                                 <TextBlock Text="ForkCode" FontSize="28" FontWeight="SemiBold"/>
                                 <TextBlock x:Name="VersionText" FontSize="13" Foreground="{DynamicResource Muted}" Margin="0,4,0,0"/>
-                                <TextBlock Text="Claude ile çalışan, kendi editörü olan masaüstü kodlama agent'ı." FontSize="13" Foreground="{DynamicResource Muted}" Margin="0,10,0,0"/>
+                                <TextBlock Text="{c:T 'Kendi editörü olan, istediğin modelle çalışan kodlama agent\'ı.'}" FontSize="13" Foreground="{DynamicResource Muted}" Margin="0,10,0,0"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>
-                    <TextBlock Style="{StaticResource H2}" Text="BİLEŞENLER"/>
+                    <TextBlock Style="{StaticResource H2}" Text="{c:T 'BİLEŞENLER'}"/>
                     <ItemsControl x:Name="AboutList" Margin="0,6,0,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -435,13 +445,13 @@
                         <Button Style="{StaticResource Btn.Outline}" Click="OpenSettingsFolder_Click" Padding="10,6" Margin="0,0,8,0">
                             <StackPanel Orientation="Horizontal">
                                 <c:IconView Data="{DynamicResource I.FolderOpen}" Size="13" Margin="0,0,6,0"/>
-                                <TextBlock Text="Ayar klasörünü aç"/>
+                                <TextBlock Text="{c:T 'Ayar klasörünü aç'}"/>
                             </StackPanel>
                         </Button>
                         <Button Style="{StaticResource Btn.Outline}" Click="OpenSettingsJson_Click" Padding="10,6">
                             <StackPanel Orientation="Horizontal">
                                 <c:IconView Data="{DynamicResource I.Braces}" Size="13" Margin="0,0,6,0"/>
-                                <TextBlock Text="settings.json'u editörde aç"/>
+                                <TextBlock Text="{c:T 'settings.json\'u editörde aç'}"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>

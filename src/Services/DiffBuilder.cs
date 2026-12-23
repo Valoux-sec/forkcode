@@ -65,7 +65,7 @@ public static class DiffBuilder
             string text = k == DiffKind.Del ? a[ai] : b[bi];
             result.Add(new DiffLine(k, text.Replace("\t", "    "), ai >= 0 ? (ai + 1).ToString() : "", bi >= 0 ? (bi + 1).ToString() : ""));
         }
-        if (result.Count >= MaxShownLines) result.Add(new DiffLine(DiffKind.Gap, "… (diff kısaltıldı)", "", ""));
+        if (result.Count >= MaxShownLines) result.Add(new DiffLine(DiffKind.Gap, L.T("… (diff kısaltıldı)"), "", ""));
         return (result, added, removed);
     }
 

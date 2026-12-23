@@ -1,3 +1,4 @@
+using ForkCode.Services;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
@@ -61,7 +62,7 @@ public sealed class ThinkingChatItem : ChatItem
     private bool _active = true;
     public string Text { get => _text; set => Set(ref _text, value); }
     public bool IsActive { get => _active; set { if (Set(ref _active, value)) Raise(nameof(Label)); } }
-    public string Label => _active ? "Düşünüyor…" : "Düşündü";
+    public string Label => _active ? L.T("Düşünüyor…") : L.T("Düşündü");
 }
 
 public sealed class NoticeChatItem : ChatItem
@@ -78,7 +79,7 @@ public sealed class ActivityGroupChatItem : ChatItem
 {
     private bool _active = true;
     private bool _expanded = true;
-    private string _status = "Düşünüyor…";
+    private string _status = L.T("Düşünüyor…");
     private readonly DateTime _started = DateTime.Now;
     private TimeSpan _elapsed;
 
@@ -114,21 +115,21 @@ public sealed class ActivityGroupChatItem : ChatItem
             var last = Steps.LastOrDefault();
             Status = last switch
             {
-                ThinkingChatItem { IsActive: true } => "Düşünüyor…",
+                ThinkingChatItem { IsActive: true } => L.T("Düşünüyor…"),
                 ToolChatItem { IsBusy: true } t => t.Kind switch
                 {
-                    ToolKind.Edit when t.ToolName == "delete_file" => $"{Short(t.Detail)} siliniyor…",
-                    ToolKind.Edit when t.ToolName == "write_file" => t.Detail.Length > 0 ? $"{Short(t.Detail)} yazılıyor…" : "Dosya yazılıyor…",
-                    ToolKind.Edit => t.Detail.Length > 0 ? $"{Short(t.Detail)} düzenleniyor…" : "Düzenleniyor…",
-                    ToolKind.Read => $"{Short(t.Detail)} okunuyor…",
-                    ToolKind.List => "Klasör listeleniyor…",
-                    ToolKind.Search => "Aranıyor…",
-                    ToolKind.Command => "Komut çalışıyor…",
-                    ToolKind.Screen => t.ToolName == "screenshot" ? "Ekran görüntüsü alınıyor…" : "Bilgisayar kullanılıyor…",
-                    _ => "Çalışıyor…",
+                    ToolKind.Edit when t.ToolName == "delete_file" => L.F("{0} siliniyor…", Short(t.Detail)),
+                    ToolKind.Edit when t.ToolName == "write_file" => t.Detail.Length > 0 ? L.F("{0} yazılıyor…", Short(t.Detail)) : L.T("Dosya yazılıyor…"),
+                    ToolKind.Edit => t.Detail.Length > 0 ? L.F("{0} düzenleniyor…", Short(t.Detail)) : L.T("Düzenleniyor…"),
+                    ToolKind.Read => L.F("{0} okunuyor…", Short(t.Detail)),
+                    ToolKind.List => L.T("Klasör listeleniyor…"),
+                    ToolKind.Search => L.T("Aranıyor…"),
+                    ToolKind.Command => L.T("Komut çalışıyor…"),
+                    ToolKind.Screen => t.ToolName == "screenshot" ? L.T("Ekran görüntüsü alınıyor…") : L.T("Bilgisayar kullanılıyor…"),
+                    _ => L.T("Çalışıyor…"),
                 },
-                ToolChatItem { NeedsApproval: true } => "Onayını bekliyor",
-                _ => "Düşünüyor…",
+                ToolChatItem { NeedsApproval: true } => L.T("Onayını bekliyor"),
+                _ => L.T("Düşünüyor…"),
             };
             return;
         }
@@ -139,14 +140,14 @@ public sealed class ActivityGroupChatItem : ChatItem
         int reads = tools.Count(t => t.Kind is ToolKind.Read);
         int looks = tools.Count(t => t.Kind is ToolKind.Search or ToolKind.List);
         int screens = tools.Count(t => t.Kind == ToolKind.Screen);
-        if (edits > 0) parts.Add($"{edits} dosya düzenledi");
-        if (cmds > 0) parts.Add($"{cmds} komut çalıştırdı");
-        if (reads > 0) parts.Add($"{reads} dosya okudu");
-        if (looks > 0) parts.Add($"{looks} kez aradı");
-        if (screens > 0) parts.Add($"{screens} ekran işlemi");
-        if (parts.Count == 0) parts.Add("Düşündü");
+        if (edits > 0) parts.Add(L.F("{0} dosya düzenledi", edits));
+        if (cmds > 0) parts.Add(L.F("{0} komut çalıştırdı", cmds));
+        if (reads > 0) parts.Add(L.F("{0} dosya okudu", reads));
+        if (looks > 0) parts.Add(L.F("{0} kez aradı", looks));
+        if (screens > 0) parts.Add(L.F("{0} ekran işlemi", screens));
+        if (parts.Count == 0) parts.Add(L.T("Düşündü"));
         var secs = (int)Math.Max(1, _elapsed.TotalSeconds);
-        Status = string.Join(", ", parts) + " · " + (secs >= 60 ? $"{secs / 60}dk {secs % 60}sn" : $"{secs}sn");
+        Status = string.Join(", ", parts) + " · " + (secs >= 60 ? L.F("{0}dk {1}sn", secs / 60, secs % 60) : L.F("{0}sn", secs));
     }
 }
 
@@ -208,6 +209,7 @@ public sealed class ToolChatItem : ChatItem
 
     /// <summary>Düzenlemeyi geri almak için orijinal içerik (null = dosya yoktu).</summary>
     public string? OriginalContent { get; set; }
+    public System.Text.Encoding? OriginalEncoding { get; set; }
 
     /// <summary>Ekran görüntüsü aracı: modele giden PNG ve UI önizlemesi.</summary>
     private System.Windows.Media.ImageSource? _image;
@@ -220,12 +222,12 @@ public sealed class ToolChatItem : ChatItem
 
     public string StatusText => _state switch
     {
-        ToolState.Streaming => "yazıyor…",
-        ToolState.WaitingApproval => "onay bekliyor",
-        ToolState.Running => "çalışıyor…",
-        ToolState.Failed => "hata",
-        ToolState.Denied => "reddedildi",
-        ToolState.Reverted => "geri alındı",
+        ToolState.Streaming => L.T("yazıyor…"),
+        ToolState.WaitingApproval => L.T("onay bekliyor"),
+        ToolState.Running => L.T("çalışıyor…"),
+        ToolState.Failed => L.T("hata"),
+        ToolState.Denied => L.T("reddedildi"),
+        ToolState.Reverted => L.T("geri alındı"),
         _ => ""
     };
 

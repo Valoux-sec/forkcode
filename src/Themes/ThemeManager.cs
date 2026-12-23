@@ -1,3 +1,4 @@
+using ForkCode.Services;
 using System.Windows;
 using System.Windows.Media;
 
@@ -60,7 +61,7 @@ public static class ThemeManager
     public static readonly List<Theme> All =
     [
         // Yarı saydam tonlar: altlarında bulanık duvar kağıdı durur (bkz. Controls/Glass.cs)
-        Dark("glassblack", "Cam Siyah", Base("#80000000", "#A6060607", "#CC050506", "#14FFFFFF", "#24FFFFFF", "#1CFFFFFF", "#18FFFFFF", "#33FFFFFF",
+        Dark("glassblack", L.T("Cam Siyah"), Base("#80000000", "#A6060607", "#CC050506", "#14FFFFFF", "#24FFFFFF", "#1CFFFFFF", "#18FFFFFF", "#33FFFFFF",
             "#F4F4F6", "#B4B4BC", "#85858F", "#5EA8FF", "#F7F7F9", "#0A0A0B"),
             new()
             {
@@ -69,20 +70,20 @@ public static class ThemeManager
                 ["Syn.Comment"] = "#85858F", ["Success"] = "#32D568",
             }),
 
-        Dark("glass", "Cam Renkli",Base("#6B060A22", "#8A0A1136", "#B00A1030", "#1CFFFFFF", "#2EFFFFFF", "#26FFFFFF", "#20FFFFFF", "#40FFFFFF",
+        Dark("glass", L.T("Cam Renkli"),Base("#6B060A22", "#8A0A1136", "#B00A1030", "#1CFFFFFF", "#2EFFFFFF", "#26FFFFFF", "#20FFFFFF", "#40FFFFFF",
             "#F5F7FF", "#C3CBE8", "#97A2CB", "#6FB0FF", "#F7FAFF", "#101A3A"), GlassExtra("#4D050A20", "#A80D1538")),
 
-        Dark("glassdark", "Cam Gece", Base("#80030616", "#C4060A1E", "#DB060919", "#16FFFFFF", "#26FFFFFF", "#20FFFFFF", "#1AFFFFFF", "#36FFFFFF",
+        Dark("glassdark", L.T("Cam Gece"), Base("#80030616", "#C4060A1E", "#DB060919", "#16FFFFFF", "#26FFFFFF", "#20FFFFFF", "#1AFFFFFF", "#36FFFFFF",
             "#F2F4FC", "#B3BBD8", "#848EB5", "#6FB0FF", "#F7FAFF", "#0B1230"), GlassExtra("#80030616", "#CC070B20")),
 
-        Dark("dark", "ForkCode Koyu", Base("#111113", "#161618", "#19191B", "#1E1E21", "#242428", "#27272B", "#27272A", "#36363B",
+        Dark("dark", L.T("ForkCode Koyu"), Base("#111113", "#161618", "#19191B", "#1E1E21", "#242428", "#27272B", "#27272A", "#36363B",
             "#E7E7EA", "#8B8B94", "#5C5C64", "#5B9BFF", "#EDEDEF", "#111113")),
 
-        Dark("oled", "Gece Siyahı", Base("#000000", "#08080A", "#0A0A0C", "#111114", "#18181C", "#1C1C21", "#1C1C20", "#2A2A30",
+        Dark("oled", L.T("Gece Siyahı"), Base("#000000", "#08080A", "#0A0A0C", "#111114", "#18181C", "#1C1C21", "#1C1C20", "#2A2A30",
             "#ECECEF", "#85858F", "#55555E", "#7C8CFF", "#F2F2F4", "#000000"),
             new() { ["Editor.LineHighlight"] = "#0EFFFFFF" }),
 
-        Dark("navy", "Gece Mavisi", Base("#0B1017", "#0F151D", "#111821", "#151D27", "#1B2430", "#1E2833", "#1C2530", "#2A3644",
+        Dark("navy", L.T("Gece Mavisi"), Base("#0B1017", "#0F151D", "#111821", "#151D27", "#1B2430", "#1E2833", "#1C2530", "#2A3644",
             "#E2E8F0", "#8494A7", "#556476", "#58A6FF", "#E2E8F0", "#0B1017"),
             new()
             {
@@ -100,7 +101,7 @@ public static class ThemeManager
                 ["Syn.Comment"] = "#7A6E64", ["Syn.Preproc"] = "#D98C8C", ["Syn.Punct"] = "#BFB3A6", ["Syn.Tag"] = "#D98C8C", ["Syn.Attr"] = "#EBCB8B",
             }),
 
-        new Theme("light", "Açık", true, new Dictionary<string, string>
+        new Theme("light", L.T("Açık"), true, new Dictionary<string, string>
         {
             ["Bg"] = "#EEEEF0", ["Panel"] = "#F6F6F7", ["EditorBg"] = "#FFFFFF", ["Surface"] = "#FFFFFF", ["Raised"] = "#ECECEF",
             ["Hover"] = "#E6E6EA", ["Border"] = "#E0E0E5", ["BorderStrong"] = "#CDCDD4", ["Text"] = "#1D1D21", ["Muted"] = "#62626C",
