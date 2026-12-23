@@ -57,9 +57,10 @@ jobs:
         with:
           pattern: ForkCode-win-*
           merge-multiple: true
-      - run: sha256sum ForkCode-win-*.zip > SHA256SUMS.txt
+      - run: unzip -j ForkCode-win-x64.zip '*ForkCode.exe'
+      - run: sha256sum ForkCode.exe ForkCode-win-*.zip > SHA256SUMS.txt
       - run: |
           awk '/^## /{n++} n==1' CHANGELOG.md | tail -n +2 > notes.md
-          gh release create "$GITHUB_REF_NAME" ForkCode-win-*.zip SHA256SUMS.txt --title "ForkCode ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" ForkCode.exe ForkCode-win-*.zip SHA256SUMS.txt --title "ForkCode ${GITHUB_REF_NAME#v}" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}

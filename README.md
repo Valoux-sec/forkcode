@@ -9,7 +9,7 @@ It works with the model you choose, in the cloud or on your own computer, and as
 
 ## Get it
 
-Download `ForkCode-win-x64.zip` from [Releases](https://github.com/z00mggwp/forkcode/releases/latest), unpack it and start `ForkCode.exe`.
+Download [ForkCode.exe](https://github.com/z00mggwp/forkcode/releases/latest/download/ForkCode.exe) and start it (for ARM, take the arm64 zip from [Releases](https://github.com/z00mggwp/forkcode/releases/latest)).
 Nothing else to install: Windows 10 and 11 already have the WebView2 runtime it uses. The program is not signed, so Windows may show a warning the first time.
 
 Then open a folder (`Ctrl+O`) and connect a model under **Settings > Providers**:
@@ -56,7 +56,7 @@ dotnet test tests
 
 Kendi editörü olan bir kodlama agent'ı: solda dosyalar, ortada kod, sağda sohbet. İstediğin modelle çalışır (Ollama ile tamamen bilgisayarında da) ve bir şey çalıştırmadan önce sorar.
 
-1. [Releases](https://github.com/z00mggwp/forkcode/releases/latest) sayfasından `ForkCode-win-x64.zip` dosyasını indir, aç, `ForkCode.exe`'yi başlat.
+1. [ForkCode.exe](https://github.com/z00mggwp/forkcode/releases/latest/download/ForkCode.exe) dosyasını indir ve başlat.
 2. `Ctrl+O` ile bir klasör aç.
 3. **Ayarlar > Sağlayıcılar**'dan bir model bağla.
 
