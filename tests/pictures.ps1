@@ -27,11 +27,14 @@ $shots = @(
   @{ name = 'sohbet';    lang = 'tr'; theme = 'dark';  args = @('--demo') },
   @{ name = 'light';     lang = 'en'; theme = 'light'; args = @('--demo') },
   @{ name = 'settings';  lang = 'en'; theme = 'dark';  args = @('--agentpage') },
-  @{ name = 'providers'; lang = 'en'; theme = 'dark';  args = @('--providers') }
+  @{ name = 'providers'; lang = 'en'; theme = 'dark';  args = @('--providers') },
+  @{ name = 'large';     lang = 'en'; theme = 'dark';  args = @('--demo'); scale = 1.5; size = @(1920, 1040) }
 )
 $wait = 15 # the first start also sets up WebView2
 foreach ($s in $shots) {
-  @{ Language = $s.lang; Theme = $s.theme; SelectedModel = 'ollama:qwen3-coder' } | ConvertTo-Json | Set-Content (Join-Path $dir 'settings.json') -Encoding utf8
+  $scale = if ($s.scale) { $s.scale } else { 1.0 }
+  $sw, $sh = if ($s.size) { [Math]::Min($s.size[0], $screen.Width), [Math]::Min($s.size[1], $screen.Height) } else { $w, $h }
+  @{ UiScale = $scale; Language = $s.lang; Theme = $s.theme; SelectedModel = 'ollama:qwen3-coder' } | ConvertTo-Json | Set-Content (Join-Path $dir 'settings.json') -Encoding utf8
   $p = Start-Process (Resolve-Path $Exe) -ArgumentList (@("`"$PWD\src`"") + $s.args) -PassThru
   $end = (Get-Date).AddSeconds(40)
   while ($p.MainWindowHandle -eq 0) {
@@ -39,10 +42,10 @@ foreach ($s in $shots) {
     if ((Get-Date) -gt $end) { throw "$($s.name): no window" }
     Start-Sleep -Milliseconds 300; $p.Refresh()
   }
-  [W]::MoveWindow($p.MainWindowHandle, 0, 0, $w, $h, $true) | Out-Null
+  [W]::MoveWindow($p.MainWindowHandle, 0, 0, $sw, $sh, $true) | Out-Null
   [W]::SetForegroundWindow($p.MainWindowHandle) | Out-Null
   Start-Sleep -Seconds $wait; $wait = 7
-  $bmp = New-Object System.Drawing.Bitmap $w, $h
+  $bmp = New-Object System.Drawing.Bitmap $sw, $sh
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.CopyFromScreen(0, 0, 0, 0, $bmp.Size)
   $bmp.Save((Join-Path (Resolve-Path $Out) "$($s.name).png"))
