@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
-      - run: dotnet publish src -c Release -r win-${{ matrix.arch }} --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o out/ForkCode
+      - run: dotnet publish src -c Release -r win-${{ matrix.arch }} --self-contained -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o out/ForkCode
       - run: Copy-Item LICENSE, README.md out/ForkCode
       - run: Compress-Archive out/ForkCode ForkCode-win-${{ matrix.arch }}.zip
       - name: Start the packaged program and take pictures

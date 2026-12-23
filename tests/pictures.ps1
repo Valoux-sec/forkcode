@@ -29,6 +29,7 @@ $shots = @(
   @{ name = 'settings';  lang = 'en'; theme = 'dark';  args = @('--agentpage') },
   @{ name = 'providers'; lang = 'en'; theme = 'dark';  args = @('--providers') }
 )
+$wait = 15 # the first start also sets up WebView2
 foreach ($s in $shots) {
   @{ Language = $s.lang; Theme = $s.theme; SelectedModel = 'ollama:qwen3-coder' } | ConvertTo-Json | Set-Content (Join-Path $dir 'settings.json') -Encoding utf8
   $p = Start-Process (Resolve-Path $Exe) -ArgumentList (@("`"$PWD\src`"") + $s.args) -PassThru
@@ -40,7 +41,7 @@ foreach ($s in $shots) {
   }
   [W]::MoveWindow($p.MainWindowHandle, 0, 0, $w, $h, $true) | Out-Null
   [W]::SetForegroundWindow($p.MainWindowHandle) | Out-Null
-  Start-Sleep -Seconds 7
+  Start-Sleep -Seconds $wait; $wait = 7
   $bmp = New-Object System.Drawing.Bitmap $w, $h
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.CopyFromScreen(0, 0, 0, 0, $bmp.Size)
