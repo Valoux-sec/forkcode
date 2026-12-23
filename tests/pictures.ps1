@@ -11,6 +11,12 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 }
 '@
+function Stop-WithReason($name, $p) {
+  Start-Sleep -Seconds 1
+  Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = '.NET Runtime' } -MaxEvents 1 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.Message }
+  throw "${name}: the program ended with code $($p.ExitCode)"
+}
+try { Set-DisplayResolution -Width 1920 -Height 1080 -Force | Out-Null } catch { "Resolution stays: $_" }
 $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 "Screen: $screen"
 $w = [Math]::Min(1440, $screen.Width); $h = [Math]::Min(860, $screen.Height)
@@ -28,7 +34,7 @@ foreach ($s in $shots) {
   $p = Start-Process (Resolve-Path $Exe) -ArgumentList (@("`"$PWD\src`"") + $s.args) -PassThru
   $end = (Get-Date).AddSeconds(40)
   while ($p.MainWindowHandle -eq 0) {
-    if ($p.HasExited) { throw "$($s.name): the program ended with code $($p.ExitCode)" }
+    if ($p.HasExited) { Stop-WithReason $s.name $p }
     if ((Get-Date) -gt $end) { throw "$($s.name): no window" }
     Start-Sleep -Milliseconds 300; $p.Refresh()
   }
@@ -39,7 +45,7 @@ foreach ($s in $shots) {
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.CopyFromScreen(0, 0, 0, 0, $bmp.Size)
   $bmp.Save((Join-Path (Resolve-Path $Out) "$($s.name).png"))
-  if ($p.HasExited) { throw "$($s.name): the program ended with code $($p.ExitCode)" }
+  if ($p.HasExited) { Stop-WithReason $s.name $p }
   Stop-Process -Id $p.Id -Force
   "$($s.name): ok"
 }
